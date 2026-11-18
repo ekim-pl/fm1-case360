@@ -1,0 +1,12 @@
+{
+  "backends": {
+    "orca": {
+      "executable": "/opt/orca/AppRun",
+      "config": "/opt/presets/orca"
+    },
+    "snapmaker": {
+      "executable": "/opt/snapmaker/AppRun",
+      "config": "/opt/presets/snapmaker"
+    }
+  }
+}

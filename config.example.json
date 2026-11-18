@@ -1,0 +1,12 @@
+{
+  "backends": {
+    "orca": {
+      "executable": "/path/to/OrcaSlicer.AppImage",
+      "config": "~/.config/OrcaSlicer"
+    },
+    "snapmaker": {
+      "executable": "/path/to/Snapmaker_Orca.AppImage",
+      "config": "~/.config/Snapmaker_Orca"
+    }
+  }
+}

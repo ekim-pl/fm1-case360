@@ -1,0 +1,329 @@
+import { translations } from './translations.js';
+const requestedLanguage=new URL(location.href).searchParams.get('lang');
+const language=Object.hasOwn(translations,requestedLanguage)?requestedLanguage:'en';
+const catalog=translations[language]??{};
+const t=key=>catalog[key]??key;
+document.documentElement.lang=language==='zh'?'zh-Hans':language;
+for(const el of document.querySelectorAll('[data-i18n]'))el.textContent=t(el.dataset.i18n);
+for(const el of document.querySelectorAll('[data-i18n-label]'))el.setAttribute('aria-label',t(el.dataset.i18nLabel));
+const $ = id => document.getElementById(id);
+const labels = {tray:'Tray', frame:'Fixed faceplate', keyboard_insert:'Keyboard insert', transport_lid:'Transport lid', port_cover:'Rear-port cover', bezel:'Screen bezel', grille:'Speaker cover', knob:'Knobs',knob_marker:'Marker color'};
+const fields = {wall:'Side-wall thickness',fit:'Body clearance',slide:'Lid and grille clearance',roof:'Lid roof thickness',headroom:'Control clearance',
+  knob_wall:'Knob wall thickness',knob_extra:'Thickness above bore',knob_fit:'Knob cap clearance',
+  bezel_corner:'Outer corner radius',bezel_press:'Bezel press-fit clearance',
+  grille_pitch:'Hole pitch',grille_opening:'Hole diameter or side'};
+const lids = ['keyboard_insert','transport_lid','port_cover'];
+const canvas = $('view');
+const gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false});
+let options, colors, profile, model, sceneMode='play', yaw=.40, pitch=.75, zoom=1;
+let version=0, rendered=-1, timer, queued=false, busy=false, exporting=false, raf=0;
+const shown=new Set();
+const status = message => $('status').textContent=t(message);
+
+function addRow(parent, title, control) {
+  const row=document.createElement('label');
+  row.className='row';control.setAttribute('aria-label',t(title));row.append(t(title),control);$(parent).append(row);
+}
+const choiceLabels={
+  knob_pattern:['Knob texture',{fluted:'Fluted',diagonal:'Diagonal',smooth:'Smooth'}],
+  knob_shape:['Knob shape',{cylinder:'Cylinder',tapered:'Tapered',mushroom:'Mushroom',pedal:'Pedal style · skirted',pointer:'Pedal style · pointer',metal_cap:'Metal-cap profile',slotted:'Slotted grip',chicken:'Chicken-head pointer',amp_skirt:'Amplifier skirt',knurled_barrel:'Fine-knurled barrel',graduated:'Graduated dial'}],
+  knob_mark:['Marker style',{none:'None',side_tab:'Side tab',side_groove:'Side groove with color inlay',side_empty:'Empty side groove',triangle:'Top triangle',dot:'Top dot',top_disc:'Two-tone top disc',radial_line:'Radial indicator line',top_ridge:'Raised top line',top_dots:'Three raised dots'}],
+  bezel_shape:['Screen bezel shape',{rounded:'Rounded',cloud:'Cloud',bubble:'Bubble'}],
+  bezel_badge:['Logo badge',{none:'None',blank:'Blank badge',engraved:'Engraved label'}],
+  grille_style:['Speaker cover',{perforated:'Round perforations',mesh:'Square mesh',closed:'Solid',bezel:'Open bezel',pip:'Print-in-place shutter (test)'}]
+};
+const inputs = {options:{}, colors:{}};
+
+function showRelevant(){
+  const show=(key,yes,kind='options')=>inputs[kind][key].closest('.row').hidden=!yes;
+  show('bezel_label',options.bezel_badge==='engraved');
+  show('knob_marker',!['none','side_empty'].includes(options.knob_mark),'colors');
+}
+function controls(config) {
+  $('shutter').onchange=drawSoon;
+  $('knobAngle').oninput=()=>{
+    $('knobAngleValue').value=$('knobAngle').value+'°';
+    drawSoon();
+  };
+  for(const part of lids){
+    const check=document.createElement('input');
+    check.type='checkbox';check.id='show-'+part;
+    check.onchange=()=>{if(check.checked) shown.add(part); else shown.delete(part); syncView(); drawSoon();};
+    addRow('covers',labels[part],check);
+  }
+  for(const part of ['knob','knob_marker','bezel','keyboard_insert','transport_lid','port_cover','grille','tray','frame']){
+    const color=document.createElement('input');
+    color.type='color';color.value=colors[part];inputs.colors[part]=color;
+    color.oninput=()=>{colors[part]=color.value;drawSoon();};
+    addRow('finishes',labels[part],color);
+  }
+  for(const [key, [label, names]] of Object.entries(choiceLabels)){
+    const select=document.createElement('select');
+    for(const [value,name] of Object.entries(names))select.add(new Option(t(name),value));
+    select.value=options[key];inputs.options[key]=select;
+    select.onchange=()=>{options[key]=select.value;showRelevant();regenerate();};
+    addRow('finishes',label,select);
+  }
+  const badgeLabel=document.createElement('input');
+  Object.assign(badgeLabel,{type:'text',maxLength:6,pattern:'[A-Za-z0-9 \\-]*',value:options.bezel_label});
+  badgeLabel.placeholder='FM-1';
+  badgeLabel.onchange=()=>{
+    if(!badgeLabel.reportValidity())return;
+    options.bezel_label=badgeLabel.value.toUpperCase();
+    badgeLabel.value=options.bezel_label;
+    regenerate();
+  };
+  inputs.options.bezel_label=badgeLabel;
+  addRow('finishes','Badge label (up to 6 characters)',badgeLabel);
+  for(const [key,[min,max]] of Object.entries(config.limits)){
+    const input=document.createElement('input');
+    Object.assign(input,{type:'number',step:'.01',min,max,value:options[key],required:true});
+    inputs.options[key]=input;
+    input.onchange=()=>{if(!input.reportValidity()){input.value=options[key];return;}
+      options[key]=Number(input.value);regenerate();};
+    addRow('parameters',t(fields[key])+' [mm]',input);
+  }
+  showRelevant();
+}
+function syncView(){
+  for(const p of lids)$('show-'+p).checked=shown.has(p);
+  for(const b of document.querySelectorAll('[data-view]')){
+    const matches=sceneMode===b.dataset.view &&
+      (sceneMode==='exploded'||sceneMode==='bottom'||(sceneMode==='play'?shown.size===0:sceneMode==='keyboard'?shown.size===1&&shown.has('keyboard_insert'):shown.has('transport_lid')));
+    b.setAttribute('aria-pressed',String(matches));
+  }
+}
+function preset(mode){
+  sceneMode=mode;shown.clear();zoom=1;
+  if(mode==='closed'||mode==='rear'||mode==='exploded')lids.forEach(p=>shown.add(p));
+  if(mode==='rear')shown.delete('port_cover');
+  if(mode==='keyboard')shown.add('keyboard_insert');
+  yaw=mode==='rear'?3.05:.4;
+  pitch=mode==='bottom'?-1.22:mode==='rear'?.25:mode==='exploded'?.48:.75;
+  syncView();drawSoon();
+}
+function drawSoon(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw();});}
+function renderer(){
+  if(!gl)throw new Error('Enable WebGL to view the case.');
+  const program=gl.createProgram();
+  const shaders=[
+    [gl.VERTEX_SHADER,`
+      attribute vec4 point;
+      uniform vec3 offset;
+      uniform vec4 view;
+      uniform vec2 scale;
+      uniform vec2 mirror;
+      uniform float turn;
+      uniform vec2 spin;
+      varying float light;
+      void main(){
+        vec2 xy=mix(point.xy,2.0 * mirror-point.xy,turn);
+        xy=vec2(xy.x*spin.x-xy.y*spin.y,xy.x*spin.y+xy.y*spin.x);
+        vec3 p=vec3(xy,point.z)+offset;
+        float across=-p.x*view.y+p.y*view.x;
+        gl_Position=vec4((p.x*view.x+p.y*view.y)*scale.x,
+          (across*view.w+p.z*view.z)*scale.y-0.04,
+          (across*view.z-p.z*view.w)/240.0,1.0);
+        light=point.w;
+      }
+    `],
+    [gl.FRAGMENT_SHADER,`
+      precision mediump float;
+      uniform vec3 color;
+      varying float light;
+      void main(){gl_FragColor=vec4(color*light,1.0);}
+    `]
+  ];
+  for(const [type,source] of shaders){
+    const shader=gl.createShader(type);
+    gl.shaderSource(shader,source);gl.compileShader(shader);
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(shader));
+    gl.attachShader(program,shader);
+  }
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);
+  const point=gl.getAttribLocation(program,'point');
+  gl.enableVertexAttribArray(point);
+  return {point,...Object.fromEntries(['offset','view','scale','mirror','turn','spin','color']
+    .map(name=>[name,gl.getUniformLocation(program,name)]))};
+}
+
+let program;
+function draw(){
+  const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio,2);
+  if(!model||!w||!h)return;
+  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
+    canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+  }
+  program||=renderer();
+  gl.viewport(0,0,canvas.width,canvas.height);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.uniform4f(program.view,Math.cos(yaw),Math.sin(yaw),Math.cos(pitch),Math.sin(pitch));
+  const exploded=sceneMode==='exploded';
+  const spread={tray:-18,grille:-31,grille_rotor:-31,frame:20,knob:31,knob_marker:31,bezel:36,transport_lid:72,keyboard_insert:42,port_cover:20};
+  const center=(model.tray.bounds[1][1]+model.tray.bounds[0][1])/2;
+  const scale=Math.min(w/(exploded?245:205),h/(exploded?235:164))*zoom;
+  gl.uniform2f(program.scale,2*scale/w,2*scale/h);
+  const knobAngle=Number($('knobAngle').value)*Math.PI/180;
+  for(const [name,m] of Object.entries(model)){
+    if(lids.includes(name)&&!shown.has(name))continue;
+    const flip=name==='grille_rotor'&&$('shutter').checked;
+    const rgb=parseInt((colors[name==='grille_rotor'?'grille':name]??(name==='device'?'#988d78':name==='port_visual'?'#201f1a':'#25585c')).slice(1),16);
+    gl.uniform3fv(program.color,[16,8,0].map(bits=>((rgb>>bits)&255)/255));
+    gl.uniform1f(program.turn,Number(flip));
+    const angle=name==='knob'||name==='knob_marker'?knobAngle:0;
+    gl.uniform2f(program.spin,Math.cos(angle),Math.sin(angle));
+    gl.uniform2fv(program.mirror,m.pivot??[0,0]);
+    if(!m.buffer){
+      const light=lighting(m);
+      const vertices=new Float32Array(m.faces.flatMap((face,i)=>face.flatMap(j=>[...m.vertices[j],light[i]])));
+      m.buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);
+      gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);
+    gl.vertexAttribPointer(program.point,4,gl.FLOAT,false,0,0);
+    for(const shift of m.offsets){
+      const fan=exploded?(name==='keyboard_insert'?-34:name==='transport_lid'?22:name==='port_cover'?34:0):0;
+      gl.uniform3f(program.offset,shift[0],shift[1]-center+fan,shift[2]-15+(exploded?(spread[name]??0)-13:0));
+      gl.drawArrays(gl.TRIANGLES,0,m.faces.length*3);
+    }
+  }
+}
+function lighting(m){
+  return m.faces.map(([i,j,k])=>{
+    const a=m.vertices[i],b=m.vertices[j],c=m.vertices[k];
+    const u=b.map((v,q)=>v-a[q]),v=c.map((n,q)=>n-a[q]);
+    const x=u[1]*v[2]-u[2]*v[1],y=u[2]*v[0]-u[0]*v[2],z=u[0]*v[1]-u[1]*v[0];
+    return .78+.31*(-.35*x-.4*y+.82*z)/(Math.hypot(x,y,z)||1);
+  });
+}
+function dimensions(names){
+  const lo=[Infinity,Infinity,Infinity],hi=lo.map(()=>-Infinity);
+  for(const name of names)for(const t of model[name].offsets)for(let i=0;i<3;i++){
+    lo[i]=Math.min(lo[i],model[name].bounds[0][i]+t[i]);
+    hi[i]=Math.max(hi[i],model[name].bounds[1][i]+t[i]);
+  }
+  return hi.map((v,i)=>v-lo[i]);
+}
+function measure(){
+  const open=dimensions(Object.keys(model).filter(n=>!lids.includes(n)));
+  const closed=dimensions(Object.keys(model));
+  const format=dims=>dims.map(v=>v.toLocaleString(language,{minimumFractionDigits:1,maximumFractionDigits:1})).join(' × ');
+  $('openDim').textContent=format(open);$('closedDim').textContent=format(closed);
+  $('warnings').textContent=t(options.grille_style==='closed'
+    ?'The solid insert covers the speaker outlet.'
+    :'Leave clearance beneath the case for sound.');
+}
+async function api(url){
+  const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({options,colors,profile})});
+  if(!res.ok)throw new Error(t(await res.text()));return res;
+}
+function buttons(enabled){
+  $('download').disabled=!enabled||exporting;
+  for(const id of ['exportPrinter','exportMaterial','exportBundle'])$(id).disabled=exporting;
+}
+function exportOptions(){
+  return {printer:$('exportPrinter').value,material:$('exportMaterial').value,bundle:$('exportBundle').value};
+}
+function syncExport(){
+  const universal=$('exportPrinter').value==='universal';
+  $('exportMaterialRow').hidden=universal;
+  $('exportHint').textContent=t(universal?'3MF, STL, palette and settings':'Single-filament 3MF project · ready to slice');
+}
+function regenerate(){
+  version++;queued=true;buttons(false);status('Rebuilding geometry…');
+  clearTimeout(timer);timer=setTimeout(refresh,250);
+}
+async function refresh(){
+  if(busy||!queued)return;
+  const token=version;queued=false;busy=true;
+  try{
+    const next=await (await api('/scene')).json();
+    if(token!==version)return;
+    program||=renderer();
+    for(const m of Object.values(model??{}))if(m.buffer)gl.deleteBuffer(m.buffer);
+    model=next;$('shutterControl').hidden=!model.grille_rotor;rendered=token;measure();drawSoon();buttons(true);
+    status('Prototype profile · check the fit on your unit.');
+  }catch(e){if(token===version){status(t('Model error')+': '+e.message);buttons(false);}}
+  finally{busy=false;if(queued)refresh();}
+}
+async function download(){
+  exporting=true;buttons(false);status('Preparing print files…');
+  try{
+    const request=exportOptions();
+    const universal=request.printer==='universal';
+    const sample=request.bundle==='Przymiarki';
+    const route=universal?(sample?'/samples':'/export'):'/project?'+new URLSearchParams(request);
+    const response=await api(route);
+    const url=URL.createObjectURL(await response.blob()),a=document.createElement('a');
+    a.href=url;
+    a.download=universal?(sample?'FM1-przymiarki.zip':'FM1-case360.zip'):
+      response.headers.get('Content-Disposition').split('"')[1];
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);status(universal?'ZIP archive ready.':'3MF project ready.');
+  }catch(e){status(t('Export error')+': '+e.message);}
+  finally{exporting=false;buttons(rendered===version&&!busy&&!queued);}
+}
+let drag;
+canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);};
+canvas.onpointermove=e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.01;
+  pitch=Math.max(-1.5,Math.min(1.5,pitch+(e.clientY-drag[1])*.01));drag=[e.clientX,e.clientY];drawSoon();};
+canvas.onlostpointercapture=()=>drag=null;
+canvas.onkeydown=e=>{const keys={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,.12],ArrowDown:[0,-.12]};
+  if(keys[e.key]){e.preventDefault();yaw+=keys[e.key][0];pitch=Math.max(-1.5,Math.min(1.5,pitch+keys[e.key][1]));drawSoon();}};
+$('zoomOut').onclick=()=>{zoom=Math.max(.45,zoom/1.15);drawSoon();};
+$('zoomIn').onclick=()=>{zoom=Math.min(2.3,zoom*1.15);drawSoon();};
+new ResizeObserver(drawSoon).observe(canvas);
+$('download').onclick=download;
+$('exportPrinter').onchange=syncExport;
+try{
+  const cfg=await (await fetch('/defaults')).json();
+  let previous={};
+  try{previous=JSON.parse(sessionStorage.getItem('fm1-language-state')??'{}');}catch{}
+  sessionStorage.removeItem('fm1-language-state');
+  options={...cfg.options,...previous.options};colors={...cfg.colors,...previous.colors};
+  profile=previous.profile??cfg.profile;
+  for(const [key,id] of Object.entries({printer:'exportPrinter',material:'exportMaterial',bundle:'exportBundle'})){
+    if(previous.export?.[key])$(id).value=previous.export[key];
+  }
+  syncExport();
+  $('language').value=language;
+  $('language').onchange=e=>{
+    sessionStorage.setItem('fm1-language-state',JSON.stringify({options,colors,profile,export:exportOptions()}));
+    const url=new URL(location.href);url.searchParams.set('lang',e.target.value);location.href=url.href;
+  };
+  $('profile').value=JSON.stringify(profile,null,2);
+  $('applyProfile').onclick=()=>{
+    try{profile=JSON.parse($('profile').value);regenerate();}
+    catch {status('Check the syntax of the FM-1 profile JSON.');}
+  };
+  $('loadVariant').onchange=async e=>{
+    try{
+      const config=JSON.parse(await e.target.files[0].text());
+      options={...cfg.options,...config.options};
+      if(['square','octagonal','soft','custom'].includes(options.bezel_shape)){
+        if(options.bezel_shape==='soft')options.bezel_corner=7.5;
+        if(options.bezel_shape==='custom')options.bezel_corner=Math.max(4,options.bezel_corner);
+        options.bezel_shape='rounded';
+      }
+      const savedColors={...config.colors};
+      if(savedColors.keys_lid) savedColors.keyboard_insert??=savedColors.keys_lid;
+      if(savedColors.panel_lid) savedColors.transport_lid??=savedColors.panel_lid;
+      delete savedColors.keys_lid;
+      delete savedColors.panel_lid;
+      colors={...cfg.colors,...savedColors};
+      profile={...cfg.profile,...config.profile};
+      for(const kind of ['options','colors']){
+        const values=kind==='options'?options:colors;
+        for(const [key,input] of Object.entries(inputs[kind]))input.value=values[key];
+      }
+      $('profile').value=JSON.stringify(profile,null,2);
+      showRelevant();regenerate();
+    }catch{status('Choose a valid wariant.json file.');}
+    finally{e.target.value='';}
+  };
+  controls(cfg);document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>preset(b.dataset.view));
+  preset('play');regenerate();
+}catch(e){status('Start the generator with ./start.');}

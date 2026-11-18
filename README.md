@@ -1,0 +1,352 @@
+# FM-1 Case 360
+
+Case 360 is a prototype 3D-printable shell for the assembled M‑VAVE FM‑1. The
+generator previews the tray, fixed faceplate, transport lid, separate keyboard
+insert and accessories. It exports fit samples and full print sets. The stock
+FM‑1 goes into the tray assembled. Audio, MIDI IN, USB‑C and the power switch
+share a rear opening.
+
+## Product visualizations
+
+Seven new product renders and the editable Blender scene are in [`visualizations/`](visualizations/README.md).
+
+## Uruchomienie w Dockerze
+
+### 1. Zainstaluj i uruchom Dockera
+
+Na Windowsie lub macOS zainstaluj Docker Desktop i uruchom aplikację. Na
+Linuksie możesz użyć Docker Desktop albo Docker Engine z wtyczką Docker Compose.
+Na Windowsie użyj trybu kontenerów linuksowych. Obraz projektu używa platformy
+`linux/amd64`, więc na komputerze ARM Docker musi obsługiwać emulację amd64.
+Do konfiguratora potrzebujesz przeglądarki z obsługą WebGL.
+[Instalacja Dockera](https://docs.docker.com/get-started/get-docker/),
+[instalacja Compose](https://docs.docker.com/compose/install/).
+
+W terminalu sprawdź, czy klient może połączyć się z uruchomionym Dockerem i
+czy dostępne jest polecenie Compose.
+
+```sh
+docker version
+docker compose version
+```
+
+### 2. Pobierz projekt z GitHuba
+
+Na stronie repozytorium przejdź do gałęzi zawierającej `Dockerfile` i
+`compose.yaml`. Wybierz jedną z metod pobrania.
+
+- **ZIP**. Kliknij **Code → Download ZIP**, rozpakuj archiwum i otwórz terminal
+  w rozpakowanym katalogu, obok pliku `compose.yaml`.
+- **Git**. W menu **Code → HTTPS** skopiuj URL repozytorium. W poleceniu
+  podstaw go za `URL_Z_MENU_CODE`. Jeśli pliki Dockera są na innej gałęzi niż
+  domyślna, przełącz na nią przed uruchomieniem.
+
+  ```sh
+  git clone URL_Z_MENU_CODE fm1-case360
+  cd fm1-case360
+  ```
+
+- **GitHub CLI**. Jeśli masz zainstalowane `gh`, zaloguj się i sklonuj
+  repozytorium. Zastąp `WLASCICIEL/REPOZYTORIUM` nazwą widoczną na GitHubie.
+  [Dokumentacja GitHub CLI](https://cli.github.com/manual/gh_repo_clone).
+
+  ```sh
+  gh auth login
+  gh repo clone WLASCICIEL/REPOZYTORIUM fm1-case360
+  cd fm1-case360
+  ```
+
+### 3. Zbuduj obraz i otwórz konfigurator
+
+W katalogu z plikiem `compose.yaml` uruchom Compose.
+
+```sh
+docker compose up --build
+```
+
+Pierwsze budowanie wymaga internetu i może potrwać kilka minut. Obraz zawiera
+Pythona, OpenSCAD, OrcaSlicer 2.4.2 dla Anycubic Kobra S1 oraz Snapmaker Orca
+2.4.1 dla Snapmaker U1. Presety PLA i PETG pochodzą z tych wydań.
+
+Gdy w terminalu pojawi się komunikat `FM-1 configurator`, otwórz
+[http://127.0.0.1:18766/](http://127.0.0.1:18766/). Port jest dostępny lokalnie.
+W **Print project** wybierz drukarkę, materiał i zakres, po czym pobierz
+projekt 3MF. **Universal ZIP** daje pliki STL i uniwersalne płyty 3MF.
+
+### Zatrzymanie, aktualizacja i logi
+
+- Zatrzymaj aplikację przez `Ctrl+C` albo uruchom `docker compose down` w
+  drugim terminalu w tym samym katalogu.
+- Do pracy w tle użyj `docker compose up --build -d`. Stan kontenera pokaże
+  `docker compose ps`, a logi wyświetli `docker compose logs --tail=50 case360`.
+- Po aktualizacji przez `git pull` lub pobraniu nowego ZIP-a ponownie wykonaj
+  `docker compose up --build`.
+- Jeśli port 18766 jest zajęty, dodaj linię `FM1_PORT=18767` do pliku `.env`
+  obok `compose.yaml`, ponownie uruchom Compose i otwórz
+  [http://127.0.0.1:18767/](http://127.0.0.1:18767/).
+
+## Prerequisites
+
+- A Linux computer with a terminal. The package commands below are for Debian
+  and Ubuntu. Use Python 3.9 or newer with `venv` and OpenSCAD 2021.01 or newer
+  available as `openscad` on PATH.
+- A WebGL-capable browser. English is the default. The language selector also
+  offers Polish and Simplified Chinese.
+- The project source from GitHub. Use **Code → Download ZIP** and extract it,
+  or copy the HTTPS URL from **Code** and pass it to `git clone`. Open a
+  terminal in the project directory containing `setup` and `start`.
+- For physical fit checks, have your FM‑1, the cables you plan to use and a
+  caliper handy. Use a slicer for your printer to prepare the actual print.
+
+## Install and run
+
+```sh
+sudo apt update
+sudo apt install python3 python3-venv openscad
+python3 --version
+openscad --version
+./setup
+./start
+```
+
+`./setup` creates `.venv` and installs the Python dependencies from
+`requirements.txt`. `./start` uses that environment automatically. Open
+[http://127.0.0.1:18766/](http://127.0.0.1:18766/) and keep the terminal running.
+Press `Ctrl+C` to stop. If the port is in use, run `./start --port 18767` and
+open the URL shown in the terminal.
+
+## Configure and download
+
+1. Drag the model to rotate it. Use the view buttons to inspect the keyboard,
+   transport lid, rear ports, underside and assembly. The cover toggles and
+   **Turn knobs** slider let you check the preview.
+2. Customize colors, profiles and accessories under **Finish and style**.
+   Tune clearances under **Fit and dimensions**. To use your own measurements,
+   edit the JSON in **FM-1 unit measurements** and click **Apply profile**.
+   See [Measure your FM-1](#measure-your-fm-1) for the profile fields.
+3. Under **Print project**, select **Universal ZIP** and **Fit samples**,
+   then click **Download**. Wait for OpenSCAD to generate the meshes. Print
+   the samples, check their fit, tune your settings, then choose **Complete
+   model** from the same panel.
+4. Extract the ZIP. Keep `wariant.json` to reproduce your settings. Select that
+   extracted file under **Load a saved variant** to restore them in the browser.
+
+| ZIP entry | Purpose |
+| --- | --- |
+| `STL/` | Individual parts in starting print orientations. Use the quantities in the parts list. |
+| `3MF/` | Geometry plates for import into a slicer. The full set includes four plates. |
+| `kolory.csv` | Parts list with quantities, colors and plate numbers. |
+| `wariant.json`, `profile.json` | Complete variant settings and the separate measurement profile. |
+| `case.scad` | OpenSCAD source. Use the `part` field in Customizer to select a part. |
+| `README.md` | This guide. |
+
+### Export from the terminal
+
+```sh
+./start --samples --export fit-samples.zip
+./start --export case.zip
+./start --config wariant.json --export my-variant.zip
+./.venv/bin/python verify.py fit-samples.zip
+```
+
+### Troubleshooting
+
+- If the extracted scripts lack execute permission, run `sh setup` and
+  `sh start`.
+- If setup reports a missing `venv` or `ensurepip`, install `python3-venv`
+  and rerun `./setup`.
+- If the page loads but geometry generation fails, run `openscad --version`
+  in the same terminal. Fix the OpenSCAD installation or PATH if this fails.
+- If the browser cannot display the scene, check WebGL and hardware
+  acceleration, or use the terminal export.
+- If a printer-specific 3MF export fails, check the slicer paths and presets
+  below. Universal ZIP also lets you assign printer presets in your slicer.
+
+## Knobs and bezel
+
+- Choose a basic or pedal-style knob, or one of six profiles based on the references: metal cap, slotted grip, chicken-head pointer, amplifier skirt, fine-knurled barrel and graduated dial. Use **Two-tone top disc** for a contrasting cap or **Radial indicator line** for a colored pointer. The graduated dial has engraved scale ticks.
+- Choose an exposed side tab, empty side groove, colored recessed side groove, flush triangle or dot, raised line, or three raised dots. The marker has its own color. With a colored marker the 3MF contains a multipart knob. Assign both filament slots in the slicer. The two STL files `knob.stl` and `knob_marker.stl` share coordinates. Import them together as parts of one object so they keep their alignment. For a single filament use `knob_mono.stl` by itself.
+- The knob fits over the stock knob. The default bore allowance is −0.15 mm relative to the nominal stock diameter; print one sample and tune the signed allowance for your printer and actual knob.
+- All bezel outlines are smooth. Rounded, Cloud and Bubble use the same lower seat. Cloud has scalloped edges, and Bubble has a raised, domed outer lip. Press the bezel into the faceplate from above. Its flange rests on the faceplate. Tune the press-fit clearance with the cutout in `rail_sample.stl`. The consistent lower seat allows new visible outlines to be added in `bezel_flange()` in OpenSCAD.
+
+The optional 23 × 7 mm logo badge can be left flat for a decal or custom CAD artwork, or engraved with up to six letters, digits, spaces or hyphens.
+
+The **Turn knobs** slider rotates the preview through 360°. The generated
+profiles and markers share a circular clearance envelope computed from the unit
+profile. The stock layout leaves at least 1.6 mm between neighboring rotating
+envelopes. The bottom band stays inside the faceplate opening. Actual travel
+is set by the factory control.
+
+## Covers, keyboard insert and speaker grille
+
+The full transport lid is one piece. Eight side hooks engage pockets on the
+outside of the fixed faceplate. Release the side tabs and lift the lid. Check
+the latch fit with `lid_sample.stl` and `lid_rail_sample.stl`. The rear bay stays
+open for cables and the power switch.
+
+The separate keyboard insert presses into four sockets in the faceplate; raised longitudinal ribs stiffen its long edges.
+Its flange sits over the opening with clearance above the silicone keys, and
+its front notch provides fingernail access. It can stay installed under the
+transport lid. Supports inside the lid bear on the faceplate, while the roof clears the knob caps. Use the **Keys covered** view to inspect it on its own.
+
+| Speaker cover | Description |
+| --- | --- |
+| Open bezel | Ring with an open center. |
+| Solid | Closes the outlet for greater attenuation. |
+| Mesh | Regular grid with square openings. |
+| Perforated | Round openings. This is the default. |
+| Print-in-place shutter | Experimental variant with a deeper tray seat. The ring and rotating disc print together. Turning the disc 180° restricts the perforations. |
+
+Start by printing the shutter insert alone. A guide clearance of 0.35 mm is
+one starting point. Free the disc before installing it in the FM‑1. Keep
+support material and brim out of the moving gap. Some sound can still pass
+through the gap when the shutter is closed.
+
+### Rear-port cover
+
+The optional rear-port cover is a separate friction-fit part. Press it into the
+rear opening after unplugging the cables. Pull the bottom tab to reach the
+ports or power switch while the transport lid stays in place. The generator's
+**Rear ports** view starts with the bay exposed. Toggle **Rear-port cover** to
+preview it installed and choose its color in **Finish and style**.
+
+The STL is exported with its flat outer face down. The spare can be printed
+from `port_cover.stl` by itself or fitted against `port_sample.stl` from the
+fit samples. Side fingers and three lower hooks grip matching recesses in the tray; print the cover and tray sample together to check fit.
+
+## Export and print
+
+Before printing a complete set, print fit samples. In your slicer, create an
+empty project, select your printer and nozzle, then import one geometry 3MF
+per plate. Assign filaments to objects using `kolory.csv`. If the importer
+loses names or colors, use the named STL files and quantities from the CSV.
+With a colored marker, the accessories plate can use four colors.
+For raised top markers the knob is oriented bore-down. Check the bridge over
+the bore in layer preview. For other marker types the top is on the bed.
+Use the lid and bezel coupons to establish clearance and material flexibility.
+A 0.4 mm nozzle, 0.20 mm layer height and PETG for flexible clips are useful
+starting settings. The assembled model is approximately 171.8 × 105.3 × 33.0 mm
+with default settings. Import at 100% scale. Check the available bed area, brim
+margin, first layer and supports around the faceplate and latch overhangs.
+The tray starts bottom-down, the transport lid top-down and the screen bezel
+flange-down. Confirm printed fit, stock-knob retention and cable clearance on your
+instrument before transport. Save the slicer project after assigning your
+printer, process and filament.
+
+The stock envelope and component positions come from the photo-calibrated
+profile. Direct mount dimensions, overhang performance and fit on real hardware
+require a physical test.
+
+## Printer- and material-specific 3MF projects
+
+From this directory, run
+`./.venv/bin/python printer_projects.py S1 PLA output`.
+Choose `S1` for stock OrcaSlicer or `U1` for Snapmaker Orca, and `PLA` or `PETG`.
+The command writes one fit-sample project and one three-plate full project. Fit
+samples use the same print orientations as their matching parts. Use
+`--slicer path-to-appimage` to select the slicer build and `--config wariant.json`
+to use saved options. Projects are saved before slicing.
+
+In the browser, **Print project** offers Kobra S1 or Snapmaker U1, PLA or PETG,
+and a full set or fit samples. A printer selection produces one unsliced,
+single-filament 3MF using the current case configuration and print orientation.
+Choose **Universal ZIP** to download standard STL and geometry 3MF files
+with the saved palette and variant. Machine-specific exports use slicer
+executables and profile directories from `.local-config.json`. Copy
+`config.example.json` there and update the backend paths. This file is local to
+the project and ignored by Git. Set `FM1_CASE360_CONFIG` to use another path.
+
+Open the slicer first to enable the 0.4 mm nozzle, 0.20 mm standard process
+and PLA or PETG presets. The `executable` field in the local config points to
+the executable slicer file. The `config` field points to the slicer
+configuration directory. The exporter looks for preset JSON files under
+`system/Anycubic` or `system/Snapmaker` inside that directory. Open the
+exported project in the matching slicer, review the settings and slice it
+before printing.
+
+## Test fit and assemble
+
+1. Fit the corner sample to the body. The rubber feet should drop into the
+   blind pockets with light pressure. Four pads inside the full tray support
+   the body. Try the rear-port sample with your actual cables and check access
+   to the power switch. Test the faceplate and lid latches on the matching
+   coupons before installing the instrument.
+2. Insert the speaker grille into its seat from inside the tray. The flange
+   holds it in place. If it rattles, try two thin spring shims above the
+   flange. Keep the openings clear. Four adhesive rubber feet about 2 mm high
+   can maintain a gap under the tray.
+3. Place the FM‑1 in the tray and snap the fixed faceplate down on all four sides. Three clips run along the front edge and three along the rear solid wall, clear of the port opening. The front and rear tray/frame samples let you test these clips separately.
+   Press the screen bezel in from above until its flange rests on the faceplate.
+4. Fit the knob samples with light pressure. Check knob rotation, button
+   travel and screen visibility. Press the keyboard insert into its four
+   sockets, then clip the transport lid around the faceplate. Bend the side
+   tabs outward to release the lid. See **Exploded** for the assembly order.
+
+## Measure your FM-1
+
+Measurements use millimeters. X is zero at the centerline and increases to
+the right when looking down at the keyboard. Y starts at the front edge and
+increases toward the ports. Measure Z for rear connectors from the flat
+underside of the body, excluding the feet.
+
+| Profile field | Measurement |
+| --- | --- |
+| `body_w`, `body_d`, `body_h`, `corner` | Maximum body dimensions excluding feet and knobs, plus the corner radius in plan view. |
+| `feet`, `foot_d`, `foot_h` | Four XY centers, maximum foot diameter and foot height. |
+| `knobs`, `knob_d`, `knob_h` | Eight XY axes, outside diameter of stock knobs and height above the body. |
+| `screen`, `glass`, `display` | XY center, screen glass dimensions and active display dimensions. |
+| `keyboard`, `buttons`, `key_h`, `button_h` | Keyboard area `[X, Y, width, depth]`, two button areas `[X, Y, width, depth, radius]`, and key and button heights above the body. |
+| `speaker` | XY center and grille diameter. |
+| `port_x`, `port_w`, `port_bottom`, `port_plugs` | Center, width and bottom edge height of the rear opening. Each plug clearance is `[X, Z, width, height]` in rear view. Check the overall opening width when changing plugs. |
+| `split_y` | Cover boundary between the keyboard and button area. |
+
+### Where the stock dimensions come from
+
+| Dimensions | Basis |
+| --- | --- |
+| 161.5 × 96.5 mm body, 28.6 mm overall height, 27 keys and connector types | Manufacturer specifications. |
+| Eight knob axes, keyboard outline, screen glass and button areas | Perspective-corrected top photo scaled to the nominal body footprint. Knob centers were measured at the base. The Les Audio 1:1 template served as a reference. |
+| 18.7 mm body height, 7 mm knob height and 2.9 mm foot height | Estimated from the manufacturer’s rear photo and adjusted to the stated overall height. Verify vertical measurements with a caliper. |
+| 13.6 mm foot diameter and speaker center near X −57.9 mm, Y 34.0 mm | Calibrated underside photo. The rear row of three screws provided a Y reference. The nominal pocket diameter with clearance is 14.3 mm. |
+| Rear features near X −5.5, −18.2, −31.5 and −45.0 mm, and Z 9.4 mm above the body underside | Estimated from the rear photo after reversing its X axis. Plug widths and finger space at the power switch are clearance allowances. |
+| 28.1 mm active TFT area, 9.0 mm corner radius and key and button heights | The corner radius comes from a unit photo. The active area and heights are estimates. |
+
+The top and underside photos were rectified independently by extending the
+body edges to their intersections at the corners. Typical measurement
+uncertainty is about 0.5–1 mm, depending on shadows, edges and the height of
+the photographed feature. Photo calibration changed the foot diameter from
+11.8 mm to 13.6 mm, moved the foot centers farther apart along X and shifted
+the speaker 1.4 mm left and 1.0 mm back. It also updated the keyboard, glass
+and button outlines and the knob axes. Measure the knob cap’s inner
+diameter, heights, active TFT area and plug cross-sections on your unit.
+
+References include the manufacturer’s specifications and photos, the Les
+Audio template and the Zande Creates CAD scan listing. [M‑VAVE FM‑1](https://www.m-vave.com/product?id=fm-1),
+[Underside photo](https://www.m-vave.com/images/productInfo/fm-1-5.webp),
+[Rear photo](https://www.m-vave.com/images/productInfo/fm-1-4.webp),
+[Les Audio 1:1 template](https://les.audio/static/fm1/stock-skin.f67fb5cc71f4.pdf),
+[Zande Creates CAD scan](https://grabcad.com/library/m-vave-fm-1-1).
+
+## Verify exports
+
+`./.venv/bin/python verify.py case.zip` checks that STL meshes are closed and
+have positive volume and verifies the placement of parts on 3MF plates.
+For assembly intersection checks, install the optional `manifold3d` package
+with `./.venv/bin/python -m pip install manifold3d` and run
+`./.venv/bin/python verify.py --assembly`.
+
+Digital checks covered the nominal perforated and print-in-place designs,
+clearance for the four rear features with the lid on and off, and shutter
+rotation in 15° increments through 180°. Previous `--info` checks in OrcaSlicer
+2.4.2 and Snapmaker Orca 2.4.1 read the four default geometry plates and a
+print-in-place accessories plate. Fit, latch behavior, material shrinkage
+and acoustic attenuation require physical tests.
+
+## Add a UI translation
+
+Copy the `pl` or `zh` catalog in `web/translations.js` under a new BCP 47
+language tag, translate the values, and add the same tag to the language
+selector in `web/index.html`. Keep the English message keys. Missing strings
+fall back to English. Static labels use `data-i18n` or `data-i18n-label`.
+Dynamic labels use the same lookup via `t()`. File and API identifiers stay
+stable across languages.

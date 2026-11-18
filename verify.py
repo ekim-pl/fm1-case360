@@ -1,0 +1,164 @@
+"""Check the nominal assembly, plug clearance and each archived model."""
+import argparse
+import json
+from itertools import combinations
+from math import dist
+from io import BytesIO
+from pathlib import Path
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile
+
+import numpy as np
+import trimesh
+
+from generator import CHOICES, DEFAULTS, PARTS, geometry, has_marker, print_pose, profile, settings
+
+
+def verify_assembly(style):
+    p = profile()
+    options = DEFAULTS | {'grille_style': style}
+    if style == 'pip':
+        options['slide'] = .35
+    meshes = geometry(options, p, PARTS + ('device', 'screen_glass'))
+    knob = meshes.pop('knob')
+    floor = 3.8 if style == 'pip' else 2
+    body_z = max(floor + .55, p['foot_h'] + .9)
+    for i, (x, y) in enumerate(p['knobs']):
+        meshes[f'knob-{i}'] = knob.copy().apply_translation([x, y, body_z + p['body_h']])
+    # Check that all six long-edge tabs exist inside matching tray cutouts.
+    deck = body_z + p['body_h'] + .25
+    sites = [(x, -options['fit'] - options['wall'] * .65) for x in (-55, 0, 55)]
+    sites += [(x, p['body_d'] + options['fit'] + options['wall'] * .65) for x in (23, 43, 63)]
+    for x, y in sites:
+        probe = trimesh.creation.box([.3, .3, .3])
+        probe.apply_translation([x, y, deck - 3.1])
+        assert trimesh.boolean.intersection([probe, meshes['frame']], engine='manifold').volume > .026
+        assert trimesh.boolean.intersection([probe, meshes['tray']], engine='manifold').volume < .0001
+
+    for (left, a), (right, b) in combinations(meshes.items(), 2):
+        if left == 'device' and right.startswith('knob-'):
+            continue  # Three small internal ribs intentionally grip the factory knob.
+        if np.any(np.minimum(a.bounds[1], b.bounds[1]) - np.maximum(a.bounds[0], b.bounds[0]) < .0001):
+            continue
+        overlap = trimesh.boolean.intersection([a, b], engine='manifold')
+        if (left, right) == ('tray','port_cover') and overlap.volume >= .02:
+            # The two side tips press against the existing bay walls.
+            edges = [p['port_x'] - p['port_w']/2, p['port_x'] + p['port_w']/2]
+            contacts = sorted((m for m in overlap.split() if m.volume > .004), key=lambda m: m.bounds[0,0])
+            assert len(contacts) == 5 and overlap.volume < .7
+            side = [c for c in contacts if c.bounds[0, 2] > body_z + 1]
+            lower = [c for c in contacts if c.bounds[1, 2] < body_z]
+            assert len(side) == 2 and len(lower) == 3
+            for edge, contact in zip(edges, side):
+                assert np.max(abs(contact.bounds[:, 0] - edge)) < .13
+            assert all(c.extents[2] < .06 for c in lower)
+        else:
+            assert overlap.volume < .02, (style, left, right, overlap.volume)
+
+    for travel in (.8, 2, 5):
+        cover = meshes['port_cover'].copy().apply_translation([0,travel,0])
+        overlap = trimesh.boolean.intersection([cover,meshes['transport_lid']], engine='manifold')
+        assert overlap.volume < .001, (style, 'rear cover removal', travel)
+
+    for x, z, width, height in p['port_plugs']:
+        plug = trimesh.creation.box([width, 14, height])
+        plug.apply_translation([x, p['body_d'] + 7 - .01, body_z + z])
+        for name in ('tray', 'frame', 'transport_lid'):
+            overlap = trimesh.boolean.intersection([plug, meshes[name]], engine='manifold')
+            assert overlap.volume < .001, (style, 'port', x, name, overlap.volume)
+
+    if style == 'pip':
+        ring, rotor = sorted(meshes['grille'].split(), key=lambda m: m.volume, reverse=True)
+        assert ring.is_volume and rotor.is_volume
+        for angle in range(0, 181, 15):
+            turn = trimesh.transformations.rotation_matrix(
+                np.deg2rad(angle), [0, 0, 1], [*p['speaker'][:2], 0])
+            overlap = trimesh.boolean.intersection(
+                [ring, rotor.copy().apply_transform(turn)], engine='manifold')
+            assert overlap.volume < .001, (style, angle, overlap.volume)
+        assert rotor.extents[0] > 2 * (p['speaker'][2] / 2 - 3.55 - .82 + options['slide'] + .18)
+    print(f'{style}: złożenie i cztery rezerwy wtyków OK')
+
+
+def verify_knob_sweeps():
+    p = profile()
+    pitch = min(dist(a, b) for a, b in combinations(p['knobs'], 2))
+    for shape in CHOICES['knob_shape']:
+        mark = 'side_tab' if shape == 'chicken' else 'radial_line'
+        options, _ = settings({'options': {'knob_shape': shape, 'knob_mark': mark}})
+        names = ('knob', 'knob_marker', 'knob_mono') if has_marker(options) else ('knob',)
+        meshes = geometry(options, p, names)
+        vertices = np.concatenate([m.vertices for m in meshes.values()])
+        radial = np.linalg.norm(vertices[:, :2], axis=1)
+        frame_radius = (p['knob_d'] + options['knob_fit']) / 2 + options['knob_wall'] + 1.475
+        low_band = radial[vertices[:, 2] <= 1.65]
+        assert low_band.max() <= frame_radius - .45, shape
+        clearance = pitch - 2 * radial.max()
+        assert clearance >= 1.599, (shape, clearance)
+        for mesh in meshes.values():
+            print_pose('knob', mesh, options)
+        print(f'{shape}: {clearance:.2f} mm between full-turn envelopes')
+
+
+def verify_zip(path):
+    with ZipFile(path) as package:
+        options = json.loads(package.read('wariant.json'))['options']
+        errors = package.testzip()
+        assert errors is None, errors
+        for name in package.namelist():
+            if name.endswith('.stl'):
+                m = trimesh.load_mesh(BytesIO(package.read(name)), file_type='stl')
+                expected = 2 if name.endswith('/grille.stl') and options['grille_style']=='pip' else 1
+                marker_part = name.endswith('/knob_marker.stl')
+                if marker_part and options.get('knob_mark') == 'top_dots':
+                    expected = 3
+                assert m.is_volume and m.body_count == expected
+                assert np.all(m.bounds[0] >= -.001)
+                if not marker_part and not (name.endswith('/knob.stl') and 'STL/knob_marker.stl' in package.namelist()):
+                    assert np.allclose(m.bounds[0], [0, 0, 0], atol=.001)
+                print(f'  {name} {m.extents.round(2).tolist()} mm, {expected} brył(y), siatka zamknięta')
+            if not name.endswith('.3mf'):
+                continue
+            with ZipFile(BytesIO(package.read(name))) as plate:
+                model = ET.fromstring(plate.read('3D/3dmodel.model'))
+            ns = {'m': model.tag.split('}')[0].lstrip('{')}
+            assert model.get('unit') == 'millimeter'
+            objs = {obj.get('id'): obj for obj in model.findall('m:resources/m:object', ns)}
+            build = model.findall('m:build/m:item', ns)
+            assert build
+            if 'knob' in name and 'bezel' in name and 'grille' in name:
+                assert len(build) == 10
+            def vertices(obj):
+                children = obj.findall('m:components/m:component', ns)
+                if children:
+                    assert len(children) == 2
+                    assert {objs[c.get('objectid')].get('name') for c in children} == {'knob', 'knob_marker'}
+                    return np.concatenate([vertices(objs[c.get('objectid')]) for c in children])
+                return np.array([[float(v.get(dim)) for dim in 'xyz']
+                                 for v in obj.findall('m:mesh/m:vertices/m:vertex', ns)])
+
+            bounds = []
+            for item in build:
+                points = vertices(objs[item.get('objectid')])
+                location = np.array(item.get('transform').split()[-3:], dtype=float)
+                bounds.append([points.min(axis=0) + location, points.max(axis=0) + location])
+            assert max(np.max(bounds, axis=(0, 1))) < 220
+            for a, b in combinations(bounds, 2):
+                assert np.any(np.minimum(a[1], b[1]) - np.maximum(a[0], b[0]) <= 0), name
+            print(f'  {name}, {len(build)} instancji na płycie')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('archives', type=Path, nargs='*')
+    parser.add_argument('--assembly', action='store_true', help='Wymaga pakietu manifold3d')
+    parser.add_argument('--knobs', action='store_true', help='Check one marked print per knob shape and rotational clearance')
+    args = parser.parse_args()
+    if args.knobs:
+        verify_knob_sweeps()
+    if args.assembly:
+        for style in ('perforated', 'pip'):
+            verify_assembly(style)
+    for path in args.archives:
+        print(path.name)
+        verify_zip(path)

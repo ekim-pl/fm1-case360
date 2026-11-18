@@ -1,0 +1,11 @@
+**
+!requirements.txt
+!generator.py
+!printer_projects.py
+!slicer_profiles.py
+!case.scad
+!profile.json
+!README.md
+!web/
+!web/**
+!docker-config.json
