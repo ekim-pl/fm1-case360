@@ -11,7 +11,7 @@ from zipfile import ZipFile
 import numpy as np
 import trimesh
 
-from generator import CHOICES, DEFAULTS, PARTS, geometry, has_marker, print_pose, profile, settings
+from generator import CHOICES, DEFAULTS, KNOB_SOCKETS, PARTS, geometry, has_marker, print_pose, profile, settings
 
 
 def verify_assembly(style):
@@ -25,15 +25,18 @@ def verify_assembly(style):
     body_z = max(floor + .55, p['foot_h'] + .9)
     for i, (x, y) in enumerate(p['knobs']):
         meshes[f'knob-{i}'] = knob.copy().apply_translation([x, y, body_z + p['body_h']])
-    # Check that all six long-edge tabs exist inside matching tray cutouts.
+    # Check that all six teeth point inward and the exterior wall stays solid.
     deck = body_z + p['body_h'] + .25
-    sites = [(x, -options['fit'] - options['wall'] * .65) for x in (-55, 0, 55)]
-    sites += [(x, p['body_d'] + options['fit'] + options['wall'] * .65) for x in (23, 43, 63)]
-    for x, y in sites:
+    wall, fit = options['wall'], options['fit']
+    sites = [(x, -fit-wall, 1) for x in (-55, 0, 55)]
+    sites += [(x, p['body_d']+fit+wall, -1) for x in (23, 43, 63)]
+    for x, y, inward in sites:
         probe = trimesh.creation.box([.3, .3, .3])
-        probe.apply_translation([x, y, deck - 3.1])
+        probe.apply_translation([x, y + inward*wall*.88, deck - 3.1])
         assert trimesh.boolean.intersection([probe, meshes['frame']], engine='manifold').volume > .026
         assert trimesh.boolean.intersection([probe, meshes['tray']], engine='manifold').volume < .0001
+        probe.apply_translation([0, inward*(.25-wall*.88), 0])
+        assert trimesh.boolean.intersection([probe, meshes['tray']], engine='manifold').volume > .026
 
     for (left, a), (right, b) in combinations(meshes.items(), 2):
         if left == 'device' and right.startswith('knob-'):
@@ -102,16 +105,19 @@ def verify_zip(path):
         options = json.loads(package.read('wariant.json'))['options']
         errors = package.testzip()
         assert errors is None, errors
-        for name in package.namelist():
+        names = set(package.namelist())
+        if 'STL/knob.stl' not in names:
+            assert {f'STL/{knob}.stl' for knob in KNOB_SOCKETS} <= names
+        for name in sorted(names):
             if name.endswith('.stl'):
                 m = trimesh.load_mesh(BytesIO(package.read(name)), file_type='stl')
                 expected = 2 if name.endswith('/grille.stl') and options['grille_style']=='pip' else 1
-                marker_part = name.endswith('/knob_marker.stl')
+                marker_part = name.startswith('STL/knob') and name.endswith('_marker.stl')
                 if marker_part and options.get('knob_mark') == 'top_dots':
                     expected = 3
                 assert m.is_volume and m.body_count == expected
                 assert np.all(m.bounds[0] >= -.001)
-                if not marker_part and not (name.endswith('/knob.stl') and 'STL/knob_marker.stl' in package.namelist()):
+                if not marker_part and name[:-4]+'_marker.stl' not in names:
                     assert np.allclose(m.bounds[0], [0, 0, 0], atol=.001)
                 print(f'  {name} {m.extents.round(2).tolist()} mm, {expected} brył(y), siatka zamknięta')
             if not name.endswith('.3mf'):
@@ -124,12 +130,12 @@ def verify_zip(path):
             build = model.findall('m:build/m:item', ns)
             assert build
             if 'knob' in name and 'bezel' in name and 'grille' in name:
-                assert len(build) == 10
+                assert len(build) == (10 if 'STL/knob.stl' in names else 18)
             def vertices(obj):
                 children = obj.findall('m:components/m:component', ns)
                 if children:
                     assert len(children) == 2
-                    assert {objs[c.get('objectid')].get('name') for c in children} == {'knob', 'knob_marker'}
+                    assert {objs[c.get('objectid')].get('name') for c in children} == {obj.get('name'), 'knob_marker'}
                     return np.concatenate([vertices(objs[c.get('objectid')]) for c in children])
                 return np.array([[float(v.get(dim)) for dim in 'xyz']
                                  for v in obj.findall('m:mesh/m:vertices/m:vertex', ns)])

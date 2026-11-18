@@ -24,6 +24,7 @@ import trimesh
 
 ROOT = Path(__file__).resolve().parent
 PARTS = ('tray','frame','keyboard_insert','transport_lid','bezel','grille','knob','port_cover')
+KNOB_SOCKETS = {'knob_6.13': 'master', 'knob_6.17': 'encoder'}
 SAMPLES = ('front_tray_sample','front_frame_sample','rear_tray_sample','rear_frame_sample','tray_sample','frame_sample','rail_sample','port_sample','corner_sample','lid_sample','lid_rail_sample','speaker_sample')
 LIMITS = {
     'wall': (2, 3.2, 2.7), 'fit': (.2, .65, .35), 'slide': (.2, .45, .25),
@@ -143,6 +144,10 @@ def mesh(part, config, source_timestamp):
 def geometry(o,p,names):
     def build(name):
         params = p | {k:v for k,v in o.items() if not k.endswith('_pattern') or name.startswith('knob')}
+        socket = KNOB_SOCKETS.get(name.removesuffix('_mono'))
+        if socket:
+            params.update(knob_socket=socket, knob_fit=DEFAULTS['knob_fit'])
+            name = 'knob_mono' if name.endswith('_mono') else 'knob'
         if not name.startswith('knob'):
             params.pop('knob_shape')
             if name not in ('transport_lid', 'lid_sample'):
@@ -180,7 +185,7 @@ def export_mesh(name, mesh):
 
 def print_pose(name,m,o):
     m=m.copy()
-    if name=='knob':
+    if name=='knob' or name in KNOB_SOCKETS:
         m.apply_transform(knob_rotation(o))
     elif name in ('bezel', 'frame', 'frame_sample', 'front_frame_sample', 'rear_frame_sample', 'lid_rail_sample', 'rail_sample'):
         m.apply_transform(trimesh.transformations.rotation_matrix(math.pi,[1,0,0]))
@@ -192,7 +197,7 @@ def print_pose(name,m,o):
     return export_mesh(name,m)
 
 
-def three_mf(items, marker=None):
+def three_mf(items, markers):
     model=ET.Element('model',unit='millimeter',xmlns='http://schemas.microsoft.com/3dmanufacturing/core/2015/02')
     resources=ET.SubElement(model,'resources')
     base=ET.SubElement(resources,'basematerials',id='1')
@@ -221,10 +226,10 @@ def three_mf(items, marker=None):
     for name,m,color,count in items:
         obj_id = add_mesh(name, m, color)
         bounds = m.bounds
-        if name == 'knob' and marker:
-            insert, accent = marker
+        if name in markers:
+            insert, accent = markers[name]
             insert_id = add_mesh('knob_marker', insert, accent)
-            group = ET.SubElement(resources, 'object', id=str(next_id), name='knob', type='model')
+            group = ET.SubElement(resources, 'object', id=str(next_id), name=name, type='model')
             components = ET.SubElement(group, 'components')
             for child in (obj_id, insert_id):
                 ET.SubElement(components, 'component', objectid=child)
@@ -248,18 +253,22 @@ def three_mf(items, marker=None):
 
 
 def package(o,colors,p,samples=False):
-    names = SAMPLES+('bezel','keyboard_insert','knob','grille','port_cover') if samples else PARTS
+    names = SAMPLES+('bezel','keyboard_insert','grille','port_cover') if samples else tuple(n for n in PARTS if n!='knob')
+    names += tuple(KNOB_SOCKETS)
     marked = has_marker(o)
-    meshes=geometry(o,p,names + (('knob_marker','knob_mono') if marked else ()))
+    marker_parts = ('knob_marker', *(n+'_mono' for n in KNOB_SOCKETS)) if marked else ()
+    meshes=geometry(o | {'knob_socket':'encoder'},p,names + marker_parts)
     poses={n:print_pose(n,meshes[n],o) for n in names}
-    marker = None
+    markers = {}
     if marked:
         rotation = knob_rotation(o)
-        base_part, insert = [meshes[n].copy().apply_transform(rotation) for n in ('knob','knob_marker')]
-        shift = -np.minimum(base_part.bounds[0], insert.bounds[0])
-        poses['knob'] = export_mesh('knob',base_part.apply_translation(shift))
-        marker = (export_mesh('knob_marker',insert.apply_translation(shift)), colors['knob_marker'])
-    groups=[[n] for n in names] if samples else [['tray'],['frame'],['keyboard_insert','transport_lid','port_cover'],['bezel','grille','knob']]
+        insert = meshes['knob_marker'].copy().apply_transform(rotation)
+        for n in KNOB_SOCKETS:
+            base_part = meshes[n].copy().apply_transform(rotation)
+            shift = -np.minimum(base_part.bounds[0], insert.bounds[0])
+            poses[n] = export_mesh(n,base_part.apply_translation(shift))
+            markers[n] = (export_mesh('knob_marker',insert.copy().apply_translation(shift)), colors['knob_marker'])
+    groups=[[n] for n in names] if samples else [['tray'],['frame'],['keyboard_insert','transport_lid','port_cover'],['bezel','grille',*KNOB_SOCKETS]]
     out=BytesIO()
     bom=io.StringIO()
     rows=csv.writer(bom)
@@ -268,16 +277,17 @@ def package(o,colors,p,samples=False):
         for i,group in enumerate(groups,1):
             items=[]
             for n in group:
-                count=len(p['knobs']) if n=='knob' and not samples else 1
-                color=colors.get(n,colors['frame'] if n.startswith(('frame','rail')) else colors['tray'])
+                count=len(p['knobs']) if n in KNOB_SOCKETS and not samples else 1
+                color=colors.get('knob' if n in KNOB_SOCKETS else n,colors['frame'] if n.startswith(('frame','rail')) else colors['tray'])
                 items.append((n,poses[n],color,count))
                 rows.writerow((n,count,color,i))
                 z.writestr(f'STL/{n}.stl',poses[n].export(file_type='stl'))
-            if 'knob' in group and marker:
-                z.writestr('STL/knob_marker.stl', marker[0].export(file_type='stl'))
-                z.writestr('STL/knob_mono.stl', print_pose('knob',meshes['knob_mono'],o).export(file_type='stl'))
-                rows.writerow(('knob_marker',count,marker[1],i))
-            z.writestr(f'3MF/{i:02d}-{"-".join(group)}.3mf',three_mf(items, marker))
+                if n in markers:
+                    marker, accent = markers[n]
+                    z.writestr(f'STL/{n}_marker.stl', marker.export(file_type='stl'))
+                    z.writestr(f'STL/{n}_mono.stl', print_pose(n,meshes[n+'_mono'],o).export(file_type='stl'))
+                    rows.writerow((n+'_marker',count,accent,i))
+            z.writestr(f'3MF/{i:02d}-{"-".join(group)}.3mf',three_mf(items, markers))
         z.writestr('kolory.csv',bom.getvalue())
         z.writestr('wariant.json',json.dumps(dict(options=o,colors=colors,profile=p),indent=2))
         z.writestr('profile.json',json.dumps(p,indent=2))

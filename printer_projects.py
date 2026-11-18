@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 from xml.etree import ElementTree as ET
 
-from generator import SAMPLES, geometry, has_marker, print_pose, profile, settings
+from generator import KNOB_SOCKETS, SAMPLES, geometry, has_marker, print_pose, profile, settings
 from slicer_profiles import configuration, resolve_profile
 
 
@@ -18,9 +18,10 @@ MACHINES = {
     'U1': ('snapmaker', 'Snapmaker', 'Snapmaker U1 (0.4 nozzle)', 270),
 }
 PROJECTS = {
-    'Przymiarki': (('Fit samples', SAMPLES + ('bezel','keyboard_insert','knob','grille','port_cover')),),
+    'Przymiarki': (('Fit samples', SAMPLES + ('bezel','keyboard_insert','grille','port_cover',*KNOB_SOCKETS)),),
     'Komplet': (('01 Tray', ('tray',)), ('02 Faceplate', ('frame',)),
-                ('03 Lid and accessories', ('transport_lid','keyboard_insert','port_cover','bezel','grille') + ('knob',)*8)),
+                ('03 Lid and accessories', ('transport_lid','keyboard_insert','port_cover','bezel','grille')),
+                *((f'Knobs {name.removeprefix("knob_")} mm', (name,)*8) for name in KNOB_SOCKETS)),
 }
 
 
@@ -94,15 +95,12 @@ def build_projects(printer, material, opts, p, destination, *, bundle=None, slic
             profile_files[kind]=path
 
         names=dict.fromkeys(n for plates in projects.values() for _,items in plates for n in items)
-        if has_marker(opts):
-            names.pop('knob',None)
-            names['knob_mono']=None
-        parts=geometry(opts,p,tuple(names))
-        if 'knob_mono' in parts:
-            parts['knob']=parts.pop('knob_mono')
+        marked = has_marker(opts)
+        sources = {name: name+'_mono' if marked and name in KNOB_SOCKETS else name for name in names}
+        parts=geometry(opts | {'knob_socket':'encoder'},p,tuple(sources.values()))
         paths,extents={},{}
-        for name,mesh in parts.items():
-            pose=print_pose(name,mesh,opts)
+        for name,source in sources.items():
+            pose=print_pose(name,parts[source],opts)
             paths[name]=scratch/(name+'.stl')
             extents[name]=pose.extents
             pose.export(paths[name])

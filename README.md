@@ -168,8 +168,8 @@ open the URL shown in the terminal.
 ## Knobs and bezel
 
 - Choose a basic or pedal-style knob, or one of six profiles based on the references: metal cap, slotted grip, chicken-head pointer, amplifier skirt, fine-knurled barrel and graduated dial. Use **Two-tone top disc** for a contrasting cap or **Radial indicator line** for a colored pointer. The graduated dial has engraved scale ticks.
-- Choose an exposed side tab, empty side groove, colored recessed side groove, flush triangle or dot, raised line, or three raised dots. The marker has its own color. With a colored marker the 3MF contains a multipart knob. Assign both filament slots in the slicer. The two STL files `knob.stl` and `knob_marker.stl` share coordinates. Import them together as parts of one object so they keep their alignment. For a single filament use `knob_mono.stl` by itself.
-- The knob fits over the stock knob. The default bore allowance is −0.15 mm relative to the nominal stock diameter; print one sample and tune the signed allowance for your printer and actual knob.
+- Choose an exposed side tab, empty side groove, colored recessed side groove, flush triangle or dot, raised line, or three raised dots. With a colored marker the universal 3MF contains multipart knobs. When using STL, import the knob and its matching `_marker.stl` as parts of one object. For single-filament printing, use the matching `_mono.stl`.
+- Each export includes the selected knob style with two nominal bores, **6.13 mm** (`knob_6.13`, master) and **6.17 mm** (`knob_6.17`, encoder). Fit samples include one of each, and the full model includes a set of each. The **Knob socket** and **Knob fit** settings control the preview. Print a sample of each size to check the fit on your unit.
 - All bezel outlines are smooth. Rounded, Cloud and Bubble use the same lower seat. Cloud has scalloped edges, and Bubble has a raised, domed outer lip. Press the bezel into the faceplate from above. Its flange rests on the faceplate. Tune the press-fit clearance with the cutout in `rail_sample.stl`. The consistent lower seat allows new visible outlines to be added in `bezel_flange()` in OpenSCAD.
 
 The optional 23 × 7 mm logo badge can be left flat for a decal or custom CAD artwork, or engraved with up to six letters, digits, spaces or hyphens.
@@ -192,7 +192,7 @@ open for cables and the power switch.
 The separate keyboard insert presses into four sockets in the faceplate. Ribs
 on the underside of both long edges seat in shallow grooves in the faceplate.
 Its flange sits over the opening with clearance above the silicone keys, and
-its front notch provides fingernail access. It can stay installed under the
+its front notch has a tapered underside recess for a fingernail. It can stay installed under the
 transport lid. Supports inside the lid bear on the faceplate, while the roof clears the knob caps. Use the **Keys covered** view to inspect it on its own.
 
 | Speaker cover | Description |
@@ -211,7 +211,7 @@ through the gap when the shutter is closed.
 ### Rear-port cover
 
 The optional rear-port cover is a separate friction-fit part. Press it into the
-rear opening after unplugging the cables. Pull the bottom tab to reach the
+rear opening after unplugging the cables. Hook a fingernail into the recess behind the bottom tab to reach the
 ports or power switch while the transport lid stays in place. The generator's
 **Rear ports** view starts with the bay exposed. Toggle **Rear-port cover** to
 preview it installed and choose its color in **Finish and style**.
@@ -284,7 +284,7 @@ before printing.
    holds it in place. If it rattles, try two thin spring shims above the
    flange. Keep the openings clear. Four adhesive rubber feet about 2 mm high
    can maintain a gap under the tray.
-3. Place the FM‑1 in the tray and snap the fixed faceplate down on all four sides. Three clips run along the front edge and three along the rear solid wall, clear of the port opening. The front and rear tray/frame samples let you test these clips separately.
+3. Place the FM‑1 in the tray and snap the fixed faceplate down on all four sides. Three inward-facing clips run along the front edge and three along the rear solid wall, clear of the port opening. Use the matching tray and faceplate revision. The front and rear tray/frame samples let you test these clips separately.
    Press the screen bezel in from above until its flange rests on the faceplate.
 4. Fit the knob samples with light pressure. Check knob rotation, button
    travel and screen visibility. Press the keyboard insert into its four

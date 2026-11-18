@@ -81,19 +81,32 @@ module footprint(z,h){soft_rounded(W,D,corner+wall+fit,z,h);}
 module ports(z,h){box(port_x,body_d+1,z,port_w,10,h);}
 module speaker_circle(d,z,h){translate([speaker[0],speaker[1],z])cylinder(d=d,h=h);}
 function foot_diameter(i)=is_list(foot_d)?foot_d[i]:foot_d;
-// Locate long-edge clips on solid wall; the rear port opening occupies the left side.
+// Local X points inward at each long-edge clip.
 module long_edge_sites(){
- for(x=[-55,0,55])translate([x,-fit-wall*.65,0])rotate([0,0,-90])children();
- for(x=[23,43,63])translate([x,body_d+fit+wall*.65,0])rotate([0,0,90])children();
+ for(x=[-55,0,55])translate([x,-fit-wall*.45,0])rotate([0,0,90])children();
+ for(x=[23,43,63])translate([x,body_d+fit+wall*.45,0])rotate([0,0,-90])children();
 }
 module long_edge_socket(){
- box(0,0,deck-5,wall*.78,9+2*slide,6);
- box(wall*.65-.4,0,deck-4.1,1.4,7,2.0);
+ box(0,0,deck-5,wall*.66,9+2*slide,6);
+ // Enlarge the entrance toward the case interior and along the edge.
+ hull(){
+  box(0,0,deck-.75,wall*.66,9+2*slide,e);
+  box(.1,0,deck,wall*.66+.2,9.9+2*slide,e);
+ }
+ box(wall*.47-.4,0,deck-4.1,1.4,7,1.65);
 }
 module long_edge_tab(){
- box(0,0,deck-4.4,wall*.70,8.6,4.5);
- hull(){box(0,0,deck-4.2,.35,5,.2);
-  box(wall*.47,0,deck-3.4,.65,6,.65);}
+ difference(){
+  box(0,0,deck-4.4,wall*.42,8.6,4.5);
+  // A rounded relief lets the stem flex toward the outer wall.
+  translate([-wall*.13-1.05,0,deck-1.6])
+   rotate([90,0,0])cylinder(r=1.05,h=9,center=true);
+ }
+ hull(){
+  box(0,0,deck-4.2,.35,5,.2);
+  box(wall*.31,0,deck-3.4,wall*.24,6,.5);
+  box(wall*.12,0,deck-2.6,wall*.18,6,e);
+ }
 }
 module sockets(){
  long_edge_sites()long_edge_socket();
@@ -155,6 +168,7 @@ module frame(){
  snap_tabs();
 }
 module keyboard_insert(){
+ notch_y=keyboard[1]-(keyboard[3]+4.4)/2-3;
  difference(){
   union(){
    soft_rounded(keyboard[2]+8.1,keyboard[3]+4.4,7.5,insert_z,insert_h,keyboard[0],keyboard[1],.35);
@@ -163,8 +177,14 @@ module keyboard_insert(){
    keyboard_ribs(ledge-.5,1.08,insert_z-ledge+.5+e);
   }
   // Fingernail access at the front edge, clear of the keys.
-  translate([keyboard[0],keyboard[1]-(keyboard[3]+4.4)/2-3,ledge-.5-e])
+  translate([keyboard[0],notch_y,ledge-.5-e])
    scale([1.9,1,1])cylinder(r=4,h=insert_z+insert_h-ledge+.5+2*e,$fn=36);
+  hull(){
+   translate([keyboard[0],notch_y,insert_z-e])
+    scale([1.55,1,1])cylinder(r=4.95,h=e,$fn=36);
+   translate([keyboard[0],notch_y,insert_z+.7])
+    scale([1.55,1,1])cylinder(r=4,h=e,$fn=36);
+  }
   // Shallow underside chamfer for a fingernail at the existing opening.
   translate([keyboard[0],keyboard[1]-(keyboard[3]+4.4)/2-3,insert_z-e])
    scale([1.9,1,1])cylinder(r1=4.65,r2=4,h=.45+e,$fn=36);
@@ -440,8 +460,12 @@ module port_cover(){
  // Flat outside face and a low pull tab below the opening.
  translate([port_x,rear+1.55,bottom-.75+cover_h/2])
   rotate([90,0,0])soft_rounded(port_w+2.6,cover_h,1.55,0,1.55,0,0,.35);
- translate([port_x,rear+1.55,bottom-1.25])
-  rotate([90,0,0])rounded(15,4,1.6,0,1.55,0,0);
+ difference(){
+  translate([port_x,rear+1.55,bottom-1.25])
+   rotate([90,0,0])rounded(15,4,1.6,0,1.55,0,0);
+  translate([port_x,rear+.65,bottom-3.23])
+   rotate([90,0,0])rounded(9,2.5,1,0,.65+e,0,0);
+ }
  // The three-sided rim locates the cover inside the rear wall.
  rim_w=port_w-2*slide;
  box(port_x,rear-.72,bottom+slide,rim_w,1.64,1.2);

@@ -9,7 +9,7 @@ for(const el of document.querySelectorAll('[data-i18n-label]'))el.setAttribute('
 const $ = id => document.getElementById(id);
 const labels = {tray:'Tray', frame:'Fixed faceplate', keyboard_insert:'Keyboard insert', transport_lid:'Transport lid', port_cover:'Rear-port cover', bezel:'Screen bezel', grille:'Speaker cover', knob:'Knobs',knob_marker:'Marker color'};
 const fields = {wall:'Side-wall thickness',fit:'Body clearance',slide:'Lid and grille clearance',roof:'Lid roof thickness',headroom:'Control clearance',
-  knob_wall:'Knob wall thickness',knob_extra:'Thickness above bore',knob_fit:'Knob cap clearance',
+  knob_wall:'Knob wall thickness',knob_extra:'Thickness above bore',knob_fit:'Knob cap clearance (preview)',
   bezel_corner:'Outer corner radius',bezel_press:'Bezel press-fit clearance',
   grille_pitch:'Hole pitch',grille_opening:'Hole diameter or side'};
 const lids = ['keyboard_insert','transport_lid','port_cover'];
@@ -27,7 +27,7 @@ function addRow(parent, title, control) {
 const choiceLabels={
   knob_pattern:['Knob texture',{fluted:'Fluted',diagonal:'Diagonal',smooth:'Smooth'}],
   knob_shape:['Knob shape',{cylinder:'Cylinder',tapered:'Tapered',mushroom:'Mushroom',pedal:'Pedal style · skirted',pointer:'Pedal style · pointer',metal_cap:'Metal-cap profile',slotted:'Slotted grip',chicken:'Chicken-head pointer',amp_skirt:'Amplifier skirt',knurled_barrel:'Fine-knurled barrel',graduated:'Graduated dial',mw_fine_knurl:'Fine Knurl',mw_hex_nut:'Hex Nut',mw_mini_chicken_head:'Mini Chicken Head',mw_6_flute_synth:'6-Flute Synth',mw_tapered_turret:'Tapered Turret',mw_two_tier_step:'Two-Tier Step',mw_8_point_star:'8-Point Star',mw_12_tooth_cog:'12-Tooth Cog',mw_asymmetric_d_cut:'Asymmetric D-Cut',mw_octa_faceted_crown:'Octa-Faceted Crown'}],
-  knob_socket:['Knob socket',{profile:'Device profile',encoder:'FM-1 encoder · 6.17 mm',master:'FM-1 master · 6.13 mm'}],
+  knob_socket:['Knob socket (preview)',{profile:'Device profile',encoder:'FM-1 encoder · 6.17 mm',master:'FM-1 master · 6.13 mm'}],
   knob_mark:['Marker style',{none:'None',side_tab:'Side tab',side_groove:'Side groove with color inlay',side_empty:'Empty side groove',triangle:'Top triangle',dot:'Top dot',top_disc:'Two-tone top disc',radial_line:'Radial indicator line',top_ridge:'Raised top line',top_dots:'Three raised dots'}],
   bezel_shape:['Screen bezel shape',{rounded:'Rounded',cloud:'Cloud',bubble:'Bubble'}],
   bezel_badge:['Logo badge',{none:'None',blank:'Blank badge',engraved:'Engraved label'}],
@@ -231,7 +231,7 @@ function exportOptions(){
 function syncExport(){
   const universal=$('exportPrinter').value==='universal';
   $('exportMaterialRow').hidden=universal;
-  $('exportHint').textContent=t(universal?'3MF, STL, palette and settings':'Single-filament 3MF project · ready to slice');
+  $('exportHint').textContent=t(universal?'3MF, STL, palette and settings':'Single-filament 3MF project · ready to slice')+' · '+t('6.13 and 6.17 mm bores');
 }
 function regenerate(){
   version++;queued=true;buttons(false);status('Rebuilding geometry…');
