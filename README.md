@@ -182,12 +182,15 @@ is set by the factory control.
 
 ## Covers, keyboard insert and speaker grille
 
-The full transport lid is one piece. Eight side hooks engage pockets on the
-outside of the fixed faceplate. Release the side tabs and lift the lid. Check
-the latch fit with `lid_sample.stl` and `lid_rail_sample.stl`. The rear bay stays
+The full transport lid has continuous walls on both short sides. Two shallow
+catch bumps on each short side engage pockets on the outside of the fixed
+faceplate. Pull gently outward at the grips and lift the lid. Use
+`lid_sample.stl` and `lid_rail_sample.stl` to check the catch profile. The
+full lid determines how much force the sides need to flex. The rear bay stays
 open for cables and the power switch.
 
-The separate keyboard insert presses into four sockets in the faceplate; raised longitudinal ribs stiffen its long edges.
+The separate keyboard insert presses into four sockets in the faceplate. Ribs
+on the underside of both long edges seat in shallow grooves in the faceplate.
 Its flange sits over the opening with clearance above the silicone keys, and
 its front notch provides fingernail access. It can stay installed under the
 transport lid. Supports inside the lid bear on the faceplate, while the roof clears the knob caps. Use the **Keys covered** view to inspect it on its own.
@@ -215,7 +218,9 @@ preview it installed and choose its color in **Finish and style**.
 
 The STL is exported with its flat outer face down. The spare can be printed
 from `port_cover.stl` by itself or fitted against `port_sample.stl` from the
-fit samples. Side fingers and three lower hooks grip matching recesses in the tray; print the cover and tray sample together to check fit.
+fit samples. A three-sided rim guides the cover into the opening. Two small
+bumps on each side of the rim hold it by friction. Print the cover and tray
+sample together to check fit.
 
 ## Export and print
 
@@ -283,8 +288,8 @@ before printing.
    Press the screen bezel in from above until its flange rests on the faceplate.
 4. Fit the knob samples with light pressure. Check knob rotation, button
    travel and screen visibility. Press the keyboard insert into its four
-   sockets, then clip the transport lid around the faceplate. Bend the side
-   tabs outward to release the lid. See **Exploded** for the assembly order.
+   sockets, then clip the transport lid around the faceplate. Pull gently
+   outward at the grips to release the lid. See **Exploded** for the assembly order.
 
 ## Measure your FM-1
 

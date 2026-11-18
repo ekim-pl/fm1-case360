@@ -41,17 +41,14 @@ def verify_assembly(style):
         if np.any(np.minimum(a.bounds[1], b.bounds[1]) - np.maximum(a.bounds[0], b.bounds[0]) < .0001):
             continue
         overlap = trimesh.boolean.intersection([a, b], engine='manifold')
-        if (left, right) == ('tray','port_cover') and overlap.volume >= .02:
-            # The two side tips press against the existing bay walls.
+        if (left, right) == ('tray', 'port_cover'):
+            # Two friction bumps per side press into the bay walls.
             edges = [p['port_x'] - p['port_w']/2, p['port_x'] + p['port_w']/2]
-            contacts = sorted((m for m in overlap.split() if m.volume > .004), key=lambda m: m.bounds[0,0])
-            assert len(contacts) == 5 and overlap.volume < .7
-            side = [c for c in contacts if c.bounds[0, 2] > body_z + 1]
-            lower = [c for c in contacts if c.bounds[1, 2] < body_z]
-            assert len(side) == 2 and len(lower) == 3
-            for edge, contact in zip(edges, side):
+            contacts = sorted(overlap.split(), key=lambda m: m.bounds[0, 0])
+            assert len(contacts) == 4
+            for edge, contact in zip(np.repeat(edges, 2), contacts):
+                assert contact.volume > .004
                 assert np.max(abs(contact.bounds[:, 0] - edge)) < .13
-            assert all(c.extents[2] < .06 for c in lower)
         else:
             assert overlap.volume < .02, (style, left, right, overlap.volume)
 
