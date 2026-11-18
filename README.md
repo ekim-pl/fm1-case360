@@ -1,5 +1,9 @@
 # FM-1 Case 360
 
+[![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](#run-with-docker)
+[![OpenSCAD](https://img.shields.io/badge/CAD-OpenSCAD-F9D72C?logo=openscad&logoColor=black)](case.scad)
+[![Export formats](https://img.shields.io/badge/Exports-STL%20%7C%203MF-536DFE)](#configure-and-download)
+
 Case 360 is a prototype 3D-printable shell for the assembled M‑VAVE FM‑1. The
 generator previews the tray, fixed faceplate, transport lid, separate keyboard
 insert and accessories. It exports fit samples and full print sets. The stock
@@ -10,82 +14,81 @@ share a rear opening.
 
 Seven new product renders and the editable Blender scene are in [`visualizations/`](visualizations/README.md).
 
-## Uruchomienie w Dockerze
+## Run with Docker
 
-### 1. Zainstaluj i uruchom Dockera
+### 1. Install and start Docker
 
-Na Windowsie lub macOS zainstaluj Docker Desktop i uruchom aplikację. Na
-Linuksie możesz użyć Docker Desktop albo Docker Engine z wtyczką Docker Compose.
-Na Windowsie użyj trybu kontenerów linuksowych. Obraz projektu używa platformy
-`linux/amd64`, więc na komputerze ARM Docker musi obsługiwać emulację amd64.
-Do konfiguratora potrzebujesz przeglądarki z obsługą WebGL.
-[Instalacja Dockera](https://docs.docker.com/get-started/get-docker/),
-[instalacja Compose](https://docs.docker.com/compose/install/).
+On Windows or macOS, install and start Docker Desktop. On Linux, use Docker
+Desktop or Docker Engine with the Docker Compose plugin. On Windows, select
+Linux containers. The image targets `linux/amd64`. ARM hosts need amd64
+emulation. The configurator requires a browser with WebGL support.
+[Get Docker](https://docs.docker.com/get-started/get-docker/),
+[install Compose](https://docs.docker.com/compose/install/).
 
-W terminalu sprawdź, czy klient może połączyć się z uruchomionym Dockerem i
-czy dostępne jest polecenie Compose.
+Check that the Docker server is running and Compose is available.
 
 ```sh
 docker version
 docker compose version
 ```
 
-### 2. Pobierz projekt z GitHuba
+### 2. Download the project from GitHub
 
-Na stronie repozytorium przejdź do gałęzi zawierającej `Dockerfile` i
-`compose.yaml`. Wybierz jedną z metod pobrania.
+Sign in to GitHub with an account that can access
+[ekim-pl/fm1-case360](https://github.com/ekim-pl/fm1-case360). Choose one method.
 
-- **ZIP**. Kliknij **Code → Download ZIP**, rozpakuj archiwum i otwórz terminal
-  w rozpakowanym katalogu, obok pliku `compose.yaml`.
-- **Git**. W menu **Code → HTTPS** skopiuj URL repozytorium. W poleceniu
-  podstaw go za `URL_Z_MENU_CODE`. Jeśli pliki Dockera są na innej gałęzi niż
-  domyślna, przełącz na nią przed uruchomieniem.
+- **ZIP.** Select **Code → Download ZIP**, extract the archive, and open a
+  terminal in the extracted directory containing `compose.yaml`.
+- **Git.** Clone the repository over HTTPS using your GitHub credentials.
 
   ```sh
-  git clone URL_Z_MENU_CODE fm1-case360
+  git clone https://github.com/ekim-pl/fm1-case360.git
   cd fm1-case360
   ```
 
-- **GitHub CLI**. Jeśli masz zainstalowane `gh`, zaloguj się i sklonuj
-  repozytorium. Zastąp `WLASCICIEL/REPOZYTORIUM` nazwą widoczną na GitHubie.
-  [Dokumentacja GitHub CLI](https://cli.github.com/manual/gh_repo_clone).
+- **GitHub CLI.** Sign in if needed, then clone the repository.
+  [GitHub CLI reference](https://cli.github.com/manual/gh_repo_clone).
 
   ```sh
   gh auth login
-  gh repo clone WLASCICIEL/REPOZYTORIUM fm1-case360
+  gh repo clone ekim-pl/fm1-case360
   cd fm1-case360
   ```
 
-### 3. Zbuduj obraz i otwórz konfigurator
+### 3. Build the image and open the configurator
 
-W katalogu z plikiem `compose.yaml` uruchom Compose.
+Run Compose in the directory containing `compose.yaml`.
 
 ```sh
 docker compose up --build
 ```
 
-Pierwsze budowanie wymaga internetu i może potrwać kilka minut. Obraz zawiera
-Pythona, OpenSCAD, OrcaSlicer 2.4.2 dla Anycubic Kobra S1 oraz Snapmaker Orca
-2.4.1 dla Snapmaker U1. Presety PLA i PETG pochodzą z tych wydań.
+The first build requires internet access and can take a few minutes.
+The image includes Python, OpenSCAD, OrcaSlicer 2.4.2 for the Anycubic Kobra S1,
+and Snapmaker Orca 2.4.1 for the Snapmaker U1. Both slicer releases supply
+the PLA and PETG profiles used for printer-specific exports.
 
-Gdy w terminalu pojawi się komunikat `FM-1 configurator`, otwórz
-[http://127.0.0.1:18766/](http://127.0.0.1:18766/). Port jest dostępny lokalnie.
-W **Print project** wybierz drukarkę, materiał i zakres, po czym pobierz
-projekt 3MF. **Universal ZIP** daje pliki STL i uniwersalne płyty 3MF.
+When the terminal prints `FM-1 configurator`, open
+[http://127.0.0.1:18766/](http://127.0.0.1:18766/). Compose publishes the port
+on the local machine. Use **Print project** to download printer-specific 3MF
+projects or a universal ZIP. See [Configure and download](#configure-and-download).
 
-### Zatrzymanie, aktualizacja i logi
+### Stop, update, and view logs
 
-- Zatrzymaj aplikację przez `Ctrl+C` albo uruchom `docker compose down` w
-  drugim terminalu w tym samym katalogu.
-- Do pracy w tle użyj `docker compose up --build -d`. Stan kontenera pokaże
-  `docker compose ps`, a logi wyświetli `docker compose logs --tail=50 case360`.
-- Po aktualizacji przez `git pull` lub pobraniu nowego ZIP-a ponownie wykonaj
-  `docker compose up --build`.
-- Jeśli port 18766 jest zajęty, dodaj linię `FM1_PORT=18767` do pliku `.env`
-  obok `compose.yaml`, ponownie uruchom Compose i otwórz
+- Press `Ctrl+C` to stop the foreground process, or run `docker compose down`
+  from the project directory to stop and remove the container.
+- To run in the background, use `docker compose up --build -d`. Check the
+  container with `docker compose ps` and view recent logs with
+  `docker compose logs --tail=50 case360`.
+- After updating with `git pull` or downloading a new ZIP, rerun
+  `docker compose up --build` from the updated directory.
+- If port 18766 is in use, set `FM1_PORT=18767` in a `.env` file next to
+  `compose.yaml`, restart Compose, and open
   [http://127.0.0.1:18767/](http://127.0.0.1:18767/).
 
-## Prerequisites
+## Run natively on Linux
+
+### Prerequisites
 
 - A Linux computer with a terminal. The package commands below are for Debian
   and Ubuntu. Use Python 3.9 or newer with `venv` and OpenSCAD 2021.01 or newer
@@ -98,7 +101,7 @@ projekt 3MF. **Universal ZIP** daje pliki STL i uniwersalne płyty 3MF.
 - For physical fit checks, have your FM‑1, the cables you plan to use and a
   caliper handy. Use a slicer for your printer to prepare the actual print.
 
-## Install and run
+### Install and run
 
 ```sh
 sudo apt update
@@ -251,12 +254,13 @@ In the browser, **Print project** offers Kobra S1 or Snapmaker U1, PLA or PETG,
 and a full set or fit samples. A printer selection produces one unsliced,
 single-filament 3MF using the current case configuration and print orientation.
 Choose **Universal ZIP** to download standard STL and geometry 3MF files
-with the saved palette and variant. Machine-specific exports use slicer
-executables and profile directories from `.local-config.json`. Copy
+with the saved palette and variant. Docker uses the bundled slicers and
+profiles automatically. For native Linux runs, machine-specific exports use
+the slicer executables and profile directories from `.local-config.json`. Copy
 `config.example.json` there and update the backend paths. This file is local to
 the project and ignored by Git. Set `FM1_CASE360_CONFIG` to use another path.
 
-Open the slicer first to enable the 0.4 mm nozzle, 0.20 mm standard process
+For native Linux runs, open the slicer first to enable the 0.4 mm nozzle, 0.20 mm standard process
 and PLA or PETG presets. The `executable` field in the local config points to
 the executable slicer file. The `config` field points to the slicer
 configuration directory. The exporter looks for preset JSON files under

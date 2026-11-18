@@ -12,10 +12,13 @@ Seven 1600 × 1200 renders use meshes fetched from the running Case 360 generato
 | `06-inside-tray.png` | Tray interior and speaker seat, without the FM-1 body. |
 | `07-controls-detail.png` | Close view of the knobs, display bezel, and buttons. |
 
-The editable Blender scene is `FM1-Case360-visualizations.blend`. To regenerate the renders, start the generator, then run:
+The editable Blender scene is `FM1-Case360-visualizations.blend`. To regenerate the
+renders, start the [configurator](../README.md#run-with-docker) on its default
+port. Then run Blender from the project root.
 
 ```sh
 /path/to/blender --background --factory-startup --python visualizations/render.py
 ```
 
-The script reads the generator API at `http://127.0.0.1:18766/` and writes the PNGs and Blender scene in this directory.
+The script reads the generator API at `http://127.0.0.1:18766/` and overwrites
+the PNGs and Blender scene in this directory.
