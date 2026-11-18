@@ -37,7 +37,8 @@ CHOICES = {
     'knob_pattern': ('fluted', 'diagonal', 'smooth'),
     'bezel_shape': ('rounded', 'cloud', 'bubble'),
     'bezel_badge': ('none', 'blank', 'engraved'),
-    'knob_shape': ('cylinder', 'tapered', 'mushroom', 'pedal', 'pointer', 'metal_cap', 'slotted', 'chicken', 'amp_skirt', 'knurled_barrel', 'graduated'),
+    'knob_shape': ('cylinder', 'tapered', 'mushroom', 'pedal', 'pointer', 'metal_cap', 'slotted', 'chicken', 'amp_skirt', 'knurled_barrel', 'graduated', 'mw_fine_knurl', 'mw_hex_nut', 'mw_mini_chicken_head', 'mw_6_flute_synth', 'mw_tapered_turret', 'mw_two_tier_step', 'mw_8_point_star', 'mw_12_tooth_cog', 'mw_asymmetric_d_cut', 'mw_octa_faceted_crown'),
+    'knob_socket': ('profile', 'encoder', 'master'),
     'knob_mark': ('none', 'side_tab', 'side_groove', 'side_empty', 'triangle', 'dot', 'top_disc', 'radial_line', 'top_ridge', 'top_dots'),
     'grille_style': ('perforated', 'mesh', 'closed', 'pip', 'bezel'),
 }

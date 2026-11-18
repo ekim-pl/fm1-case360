@@ -31,7 +31,7 @@ bezel_corner=5.7;
 bezel_badge="none"; // [none,blank,engraved]
 bezel_label="";
 bezel_press=.1;
-knob_shape="cylinder"; // [cylinder,tapered,mushroom,pedal,pointer,metal_cap,slotted,chicken,amp_skirt,knurled_barrel,graduated]
+knob_shape="cylinder"; // [cylinder,tapered,mushroom,pedal,pointer,metal_cap,slotted,chicken,amp_skirt,knurled_barrel,graduated,mw_fine_knurl,mw_hex_nut,mw_mini_chicken_head,mw_6_flute_synth,mw_tapered_turret,mw_two_tier_step,mw_8_point_star,mw_12_tooth_cog,mw_asymmetric_d_cut,mw_octa_faceted_crown]
 knob_mark="none"; // [none,side_tab,side_groove,side_empty,triangle,dot,top_disc,radial_line,top_ridge,top_dots]
 knob_mount="cap";
 show_keys=false;
@@ -50,10 +50,12 @@ floor_h=pip?3.8:2.0;
 W=body_w+2*(wall+fit); D=body_d+2*(wall+fit); cy=body_d/2;
 base=max(floor_h+.55,foot_h+.9); deck=base+body_h+0.25;
 plate=1.4; ledge=deck+plate;
-bore_d=knob_d+knob_fit;
+knob_socket="profile"; // [profile,encoder,master]
+reference_socket=knob_socket!="profile";
+bore_d=reference_socket?(knob_socket=="master"?6.13:6.17)+(knob_fit+.15):knob_d+knob_fit;
 bore_h=knob_h;
 cap_h=bore_h+knob_extra;
-cap_d=bore_d+2*knob_wall;
+cap_d=reference_socket?13+2*(knob_wall-1.35):bore_d+2*knob_wall;
 mark_raise=knob_mark=="top_ridge" || knob_mark=="top_dots"?.65:0;
 insert_z=max(ledge,base+body_h+key_h+.35);
 insert_h=1.4;
@@ -160,6 +162,9 @@ module keyboard_insert(){
   // Fingernail access at the front edge, clear of the keys.
   translate([keyboard[0],keyboard[1]-(keyboard[3]+4.4)/2-3,insert_z-e])
    scale([1.9,1,1])cylinder(r=4,h=insert_h+2*e,$fn=36);
+  // Shallow underside chamfer for a fingernail at the existing opening.
+  translate([keyboard[0],keyboard[1]-(keyboard[3]+4.4)/2-3,insert_z-e])
+   scale([1.9,1,1])cylinder(r1=4.65,r2=4,h=.45+e,$fn=36);
  }
  // Long ribs above the two edges stiffen the insert without approaching the keys.
  for(y=[keyboard[1]-(keyboard[3]+4.4)/2+1.4,keyboard[1]+(keyboard[3]+4.4)/2-1.4])
@@ -252,7 +257,33 @@ module sweep_limit(extra=0){
 }
 module knob_outer(){
  r=cap_d/2;
- if(knob_shape=="chicken"){
+ if(knob_shape=="mw_hex_nut") cylinder(r=r,h=cap_h,$fn=6);
+ else if(knob_shape=="mw_octa_faceted_crown"){
+  cylinder(r=r,h=cap_h*.72,$fn=8);
+  translate([0,0,cap_h*.72-e])cylinder(r1=r,r2=r*.84,h=cap_h*.28+e,$fn=8);
+ }
+ else if(knob_shape=="mw_asymmetric_d_cut")
+  difference(){cylinder(r=r,h=cap_h);translate([r*.83,-r,-e])cube([r,2*r,cap_h+2*e]);}
+ else if(knob_shape=="mw_6_flute_synth")
+  difference(){
+   cylinder(r=r,h=cap_h);
+   for(a=[0:60:300])rotate(a)translate([r*1.23,0,-e])cylinder(r=r*.38,h=cap_h+2*e);
+  }
+ else if(knob_shape=="mw_8_point_star" || knob_shape=="mw_fine_knurl" || knob_shape=="mw_12_tooth_cog"){
+  cog=knob_shape=="mw_12_tooth_cog";
+  n=cog?12:knob_shape=="mw_fine_knurl"?48:8;
+  steps=cog?4:2;
+  linear_extrude(cap_h)polygon([for(i=[0:n*steps-1])
+   let(a=360*i/(n*steps), rad=i%steps<(cog?2:1)?r:r*(n==48?.96:.86))
+   [rad*cos(a),rad*sin(a)]]);
+ }
+ else if(knob_shape=="mw_two_tier_step"){
+  cylinder(r=r,h=cap_h*.42);
+  cylinder(r=r*.86,h=cap_h);
+ }
+ else if(knob_shape=="mw_tapered_turret")
+  cylinder(r1=r,r2=r*.84,h=cap_h);
+ else if(knob_shape=="chicken" || knob_shape=="mw_mini_chicken_head"){
   // Round skirt, narrow rear heel and a swept, raised pointer.
   head=max(2.23,r*.76);
   tip=min(r*1.28,sweep_r-1.08);
@@ -346,14 +377,14 @@ module knob(){
   teeth=knob_shape=="knurled_barrel"?36:knob_shape=="metal_cap"?22:18;
   radius=cap_d/2+(knob_shape=="chicken"?.58:knob_shape=="knurled_barrel"?.32:.07);
   flute_h=knob_shape=="chicken"?cap_h*.22:cap_h-.75;
-  if(knob_pattern!="smooth")for(i=[0:teeth-1])
+  if(knob_shape[0]!="m" || knob_shape[1]!="w")if(knob_pattern!="smooth")for(i=[0:teeth-1])
    if((knob_mark!="side_tab" && knob_mark!="side_groove" && knob_mark!="side_empty")
       || min(i,teeth-i)>1)
     rotate([0,0,i*360/teeth])translate([0,-radius,-e])
      rotate([0,knob_pattern=="diagonal"?10:0,0])cylinder(d=teeth==36?.58:.72,h=flute_h);
 
  }
- if(knob_mount=="cap")for(a=[60:120:300])rotate([0,0,a])
+ if(knob_mount=="cap" && !reference_socket)for(a=[60:120:300])rotate([0,0,a])
   translate([bore_d/2+.02,0,.8])cylinder(d=.48,h=bore_h*.55);
 }
 module grille_holes(half=false){

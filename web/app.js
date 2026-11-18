@@ -26,7 +26,8 @@ function addRow(parent, title, control) {
 }
 const choiceLabels={
   knob_pattern:['Knob texture',{fluted:'Fluted',diagonal:'Diagonal',smooth:'Smooth'}],
-  knob_shape:['Knob shape',{cylinder:'Cylinder',tapered:'Tapered',mushroom:'Mushroom',pedal:'Pedal style · skirted',pointer:'Pedal style · pointer',metal_cap:'Metal-cap profile',slotted:'Slotted grip',chicken:'Chicken-head pointer',amp_skirt:'Amplifier skirt',knurled_barrel:'Fine-knurled barrel',graduated:'Graduated dial'}],
+  knob_shape:['Knob shape',{cylinder:'Cylinder',tapered:'Tapered',mushroom:'Mushroom',pedal:'Pedal style · skirted',pointer:'Pedal style · pointer',metal_cap:'Metal-cap profile',slotted:'Slotted grip',chicken:'Chicken-head pointer',amp_skirt:'Amplifier skirt',knurled_barrel:'Fine-knurled barrel',graduated:'Graduated dial',mw_fine_knurl:'Fine Knurl',mw_hex_nut:'Hex Nut',mw_mini_chicken_head:'Mini Chicken Head',mw_6_flute_synth:'6-Flute Synth',mw_tapered_turret:'Tapered Turret',mw_two_tier_step:'Two-Tier Step',mw_8_point_star:'8-Point Star',mw_12_tooth_cog:'12-Tooth Cog',mw_asymmetric_d_cut:'Asymmetric D-Cut',mw_octa_faceted_crown:'Octa-Faceted Crown'}],
+  knob_socket:['Knob socket',{profile:'Device profile',encoder:'FM-1 encoder · 6.17 mm',master:'FM-1 master · 6.13 mm'}],
   knob_mark:['Marker style',{none:'None',side_tab:'Side tab',side_groove:'Side groove with color inlay',side_empty:'Empty side groove',triangle:'Top triangle',dot:'Top dot',top_disc:'Two-tone top disc',radial_line:'Radial indicator line',top_ridge:'Raised top line',top_dots:'Three raised dots'}],
   bezel_shape:['Screen bezel shape',{rounded:'Rounded',cloud:'Cloud',bubble:'Bubble'}],
   bezel_badge:['Logo badge',{none:'None',blank:'Blank badge',engraved:'Engraved label'}],
