@@ -32,6 +32,8 @@ function addRow(parent, title, control) {
   row.className='row';control.setAttribute('aria-label',t(title));row.append(t(title),control);$(parent).append(row);
 }
 const choiceLabels={
+  phone_drawer:['Phone drawer',{included:'Included',omitted:'Omitted'}],
+  tilt_feet:['Folding feet',{included:'Included',omitted:'Omitted'}],
   keyboard_cover:['Keyboard cover',{included:'Included',omitted:'Omitted'}],
   knob_pattern:['Knob texture',{fluted:'Fluted',diagonal:'Diagonal',knurled:'Knurled',smooth:'Smooth'}],
   knob_shape:['Knob shape',{cylinder:'Cylinder',tapered:'Tapered',mushroom:'Mushroom',pedal:'Pedal style · skirted',pointer:'Pedal style · pointer',metal_cap:'Metal-cap profile',slotted:'Slotted grip',chicken:'Chicken-head pointer',amp_skirt:'Amplifier skirt',knurled_barrel:'Fine-knurled barrel',graduated:'Graduated dial',mw_fine_knurl:'Fine Knurl',mw_hex_nut:'Hex Nut',mw_mini_chicken_head:'Mini Chicken Head',mw_6_flute_synth:'6-Flute Synth',mw_tapered_turret:'Tapered Turret',mw_two_tier_step:'Two-Tier Step',mw_8_point_star:'8-Point Star',mw_12_tooth_cog:'12-Tooth Cog',mw_asymmetric_d_cut:'Asymmetric D-Cut',mw_octa_faceted_crown:'Octa-Faceted Crown'}],
@@ -54,6 +56,13 @@ function showRelevant(){
     if(sceneMode==='keyboard')preset('play');
     else syncView();
   }
+  const feetEnabled=options.tilt_feet==='included';
+  document.querySelector('[data-view="tilt"]').hidden=!feetEnabled;
+  if(!feetEnabled&&sceneMode==='tilt')preset('play');
+  const drawerEnabled=feetEnabled&&options.phone_drawer==='included';
+  show('phone_drawer',feetEnabled);
+  document.querySelector('[data-view="drawer"]').hidden=!drawerEnabled;
+  if(!drawerEnabled&&sceneMode==='drawer')preset('play');
   show('bezel_label',options.bezel_badge==='engraved');
   show('knob_texture_angle',options.knob_pattern==='diagonal');
   show('knurl_angle',options.knob_pattern==='knurled');
@@ -110,19 +119,20 @@ function syncView(){
   for(const p of lids)$('show-'+p).checked=shown.has(p);
   for(const b of document.querySelectorAll('[data-view]')){
     const matches=sceneMode===b.dataset.view &&
-      (sceneMode==='exploded'||sceneMode==='bottom'||(sceneMode==='play'?shown.size===0:sceneMode==='keyboard'?shown.size===1&&shown.has('keyboard_insert'):shown.has('transport_lid')));
+      (sceneMode==='exploded'||sceneMode==='bottom'||sceneMode==='tilt'||sceneMode==='drawer'||(sceneMode==='play'?shown.size===0:sceneMode==='keyboard'?shown.size===1&&shown.has('keyboard_insert'):shown.has('transport_lid')));
     b.setAttribute('aria-pressed',String(matches));
   }
 }
 function preset(mode){
-  sceneMode=mode;shown.clear();zoom=1;
+  sceneMode=mode;shown.clear();zoom=mode==='bottom'?.85:1;
   if(mode==='closed'||mode==='rear'||mode==='exploded')
     lids.filter(p=>p!=='keyboard_insert'||options.keyboard_cover==='included').forEach(p=>shown.add(p));
   if(mode==='rear')shown.delete('port_cover');
   if(mode==='keyboard')shown.add('keyboard_insert');
-  yaw=mode==='rear'?3.05:.4;
-  pitch=mode==='bottom'?-1.22:mode==='rear'?.25:mode==='exploded'?.48:.75;
-  syncView();drawSoon();
+  const tiltYaw = options.phone_drawer==='included' ? .32 : 1.25;
+  yaw=mode==='drawer'?.18:mode==='tilt'?tiltYaw:mode==='rear'?3.05:.4;
+  pitch=mode==='drawer'?.55:mode==='tilt'?.22:mode==='bottom'?-1.22:mode==='rear'?.25:mode==='exploded'?.48:.75;
+  syncView();draw();
 }
 function drawSoon(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw();});}
 function renderer(){
@@ -137,11 +147,15 @@ function renderer(){
       uniform vec2 mirror;
       uniform float turn;
       uniform vec2 spin;
+      uniform vec2 hinge;
+      uniform vec2 tilt;
       varying float light;
       void main(){
         vec2 xy=mix(point.xy,2.0 * mirror-point.xy,turn);
         xy=vec2(xy.x*spin.x-xy.y*spin.y,xy.x*spin.y+xy.y*spin.x);
-        vec3 p=vec3(xy,point.z)+offset;
+        vec2 yz=vec2(xy.y*hinge.x-point.z*hinge.y,xy.y*hinge.y+point.z*hinge.x);
+        vec3 p=vec3(xy.x,yz)+offset;
+        p.yz=vec2(p.y*tilt.x-p.z*tilt.y,p.y*tilt.y+p.z*tilt.x);
         float across=-p.x*view.y+p.y*view.x;
         gl_Position=vec4((p.x*view.x+p.y*view.y)*scale.x,
           (across*view.w+p.z*view.z)*scale.y-0.04,
@@ -168,7 +182,7 @@ function renderer(){
   gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);
   const point=gl.getAttribLocation(program,'point');
   gl.enableVertexAttribArray(point);
-  return {point,...Object.fromEntries(['offset','view','scale','mirror','turn','spin','color']
+  return {point,...Object.fromEntries(['offset','view','scale','mirror','turn','spin','hinge','tilt','color']
     .map(name=>[name,gl.getUniformLocation(program,name)]))};
 }
 
@@ -184,13 +198,18 @@ function draw(){
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.uniform4f(program.view,Math.cos(yaw),Math.sin(yaw),Math.cos(pitch),Math.sin(pitch));
   const exploded=sceneMode==='exploded';
-  const spread={tray:-18,grille:-31,grille_rotor:-31,frame:20,knob:31,knob_marker:31,bezel:36,transport_lid:72,keyboard_insert:42,port_cover:20};
+  const tilted=sceneMode==='tilt'&&model.tilt_foot;
+  const tilt=tilted?model.tilt_foot.tilt*Math.PI/180:0;
+  const travel=sceneMode==='drawer'||tilted||exploded?(model.phone_drawer?.travel??0):0;
+  gl.uniform2f(program.tilt,Math.cos(tilt),Math.sin(tilt));
+  const spread={phone_drawer:-41,tilt_foot:-34,tray:-18,grille:-31,grille_rotor:-31,frame:20,knob:31,knob_marker:31,bezel:36,transport_lid:72,keyboard_insert:42,port_cover:20};
   const center=(model.tray.bounds[1][1]+model.tray.bounds[0][1])/2;
-  const scale=Math.min(w/(exploded?245:205),h/(exploded?235:164))*zoom;
+  const scale=Math.min(w/(travel?390:exploded?245:205),h/(exploded?235:164))*zoom;
   gl.uniform2f(program.scale,2*scale/w,2*scale/h);
   const knobAngle=Number($('knobAngle').value)*Math.PI/180;
   for(const [name,m] of Object.entries(model)){
     if(lids.includes(name)&&!shown.has(name))continue;
+    gl.uniform2f(program.hinge,...(tilted&&name==='tilt_foot'?[0,1]:[1,0]));
     const flip=name==='grille_rotor'&&$('shutter').checked;
     const rgb=parseInt((colors[name==='grille_rotor'?'grille':name]??(name==='device'?'#988d78':name==='port_visual'?'#201f1a':'#25585c')).slice(1),16);
     gl.uniform3fv(program.color,[16,8,0].map(bits=>((rgb>>bits)&255)/255));
@@ -208,7 +227,8 @@ function draw(){
     gl.vertexAttribPointer(program.point,4,gl.FLOAT,false,0,0);
     for(const shift of m.offsets){
       const fan=exploded?(name==='keyboard_insert'?-34:name==='transport_lid'?22:name==='port_cover'?34:0):0;
-      gl.uniform3f(program.offset,shift[0],shift[1]-center+fan,shift[2]-15+(exploded?(spread[name]??0)-13:0));
+      const drawerShift=name==='phone_drawer'?travel:0;
+      gl.uniform3f(program.offset,shift[0]+drawerShift-travel/2,shift[1]-center+fan,shift[2]-15+(exploded?(spread[name]??0)-13:0));
       gl.drawArrays(gl.TRIANGLES,0,m.faces.length*3);
     }
   }
@@ -266,7 +286,7 @@ async function refresh(){
     if(token!==version)return;
     program||=renderer();
     for(const m of Object.values(model??{}))if(m.buffer)gl.deleteBuffer(m.buffer);
-    model=next;$('shutterControl').hidden=!model.grille_rotor;rendered=token;measure();drawSoon();buttons(true);
+    model=next;$('shutterControl').hidden=!model.grille_rotor;rendered=token;measure();draw();buttons(true);
     status('Prototype profile · check the fit on your unit.');
   }catch(e){if(token===version){status(t('Model error')+': '+e.message);buttons(false);}}
   finally{busy=false;if(queued)refresh();}
@@ -365,5 +385,7 @@ try{
     finally{e.target.value='';}
   };
   controls(cfg);document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>preset(b.dataset.view));
-  preset('play');regenerate();
+  const drawerView=new URL(location.href).searchParams.get('view')==='drawer'
+    && !document.querySelector('[data-view="drawer"]').hidden;
+  preset(drawerView?'drawer':'play');regenerate();
 }catch(e){status(t('Start the generator with ./start.')+' '+e.message);}

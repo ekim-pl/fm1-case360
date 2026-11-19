@@ -1,6 +1,6 @@
 // FM-1 Case 360. Millimetres. X centred, Y from keyboard to ports, Z from table.
 // Default hardware dimensions for direct Customizer use; generator loads profile.json.
-part="assembly"; // [assembly,tray,frame,keyboard_insert,transport_lid,port_cover,bezel,grille,knob,knob_marker,device]
+part="assembly"; // [assembly,tray,frame,keyboard_insert,transport_lid,port_cover,bezel,grille,knob,knob_marker,tilt_foot,phone_drawer,device]
 body_w=161.5;
 body_d=96.5;
 body_h=18.7;
@@ -42,6 +42,10 @@ keyboard_cover="included"; // [included,omitted]
 show_keys=false;
 show_panel=false;
 show_ports=false;
+tilt_feet="included"; // [included,omitted]
+show_tilt=false;
+phone_drawer="included"; // [included,omitted]
+show_drawer=false;
 knob_wall=1.35;
 knob_extra=0.95;
 knob_fit=-0.15;
@@ -134,7 +138,122 @@ module sockets(){
  // Leave 0.8 mm of outside wall behind the tooth recess.
  box(s*(W/2-.975),y,deck-4.1,.35+2*e,7,2.0);
 }}
+drawer_enabled=tilt_feet=="included" && phone_drawer=="included";
+tilt_base=12.8;
+drawer_base=20.8;
+tilt_pivot_x=body_w/2-22;
+tilt_pivot_y=body_d-12;
+tilt_pivot_z=drawer_enabled?-9.9:-8.4;
+tilt_toe=drawer_enabled?31.5:25;
+tilt_angle=atan((tilt_toe-tilt_pivot_z-(drawer_enabled?drawer_base:tilt_base))/(tilt_pivot_y+wall+fit));
+tilt_foot_w=9.6;
+tilt_pin_d=3.3;
+tilt_lock=4.6;
+
+module tilt_pin(x,y,z,length){
+ translate([x,y,z])rotate([0,90,0])cylinder(d=tilt_pin_d,h=length,center=true);
+}
+module tilt_foot(){
+ slope=tan(tilt_angle);
+ difference(){
+  rotate([90,0,90])linear_extrude(tilt_foot_w,center=true)
+   polygon([[-tilt_toe-3*slope,-3],[-tilt_toe+3*slope,3],[2,3],[6.8,2.45],
+            [6.8,-2.45],[2,-3]]);
+  tilt_pin(0,0,0,tilt_foot_w+2*e);
+  tilt_pin(0,tilt_lock,0,tilt_foot_w+2*e);
+ }
+}
+module tilt_base_shell(){
+ assert(tilt_pivot_x>=20 && tilt_pivot_y>32, "FM-1 profile too small for rear tilt feet");
+ pocket_front=tilt_pivot_y-(tilt_toe+(drawer_enabled?3.1:4));
+ assert(pocket_front > speaker[1]+(speaker[2]+2*slide)/2 ||
+        abs(abs(speaker[0])-tilt_pivot_x)>18+(speaker[2]+2*slide)/2,
+        "Tilt foot pocket overlaps speaker opening");
+ difference(){
+  union(){
+   difference(){
+    rounded(W,D,corner+wall+fit,-tilt_base,tilt_base+e);
+    pocket_rear=tilt_pivot_y+10;
+    for(s=[-1,1])box(s*tilt_pivot_x,(pocket_front+pocket_rear)/2,-tilt_base-e,
+                      36,pocket_rear-pocket_front,tilt_base-.7+e);
+   }
+   for(s=[-1,1],side=[-1,1])
+    box(s*tilt_pivot_x+side*(tilt_foot_w/2+slide+1.8),tilt_pivot_y,-tilt_base,3.6,17,tilt_base-.7+e);
+  }
+  speaker_circle(speaker[2]+2*slide,-tilt_base-e,tilt_base+3*e);
+  for(s=[-1,1]){
+   x=s*tilt_pivot_x;
+   tilt_pin(x,tilt_pivot_y,tilt_pivot_z,37);
+   tilt_pin(x,tilt_pivot_y+tilt_lock,tilt_pivot_z,37);
+   tilt_pin(x,tilt_pivot_y,tilt_pivot_z+tilt_lock,37);
+  }
+ }
+}
+drawer_left=-W/2+2.8;
+drawer_right=W/2-.55;
+drawer_front=7.1;
+drawer_rear=body_d-1.5;
+drawer_y=(drawer_front+drawer_rear)/2;
+drawer_depth=drawer_rear-drawer_front;
+drawer_bottom=-18.5;
+drawer_top=-15.3;
+drawer_travel=tilt_pivot_x+tilt_foot_w/2+2.3-drawer_left;
+drawer_lock_x=drawer_left+7;
+drawer_lock_y=drawer_front+6.3;
+drawer_lip_y=drawer_front+10.4;
+
+module drawer_channels(){
+ start=drawer_left-slide;
+ end=W/2+e;
+ x=(start+end)/2;
+ length=end-start;
+ // The two rails retain the drawer along its long edges and leave access from below.
+ box(x,drawer_y,drawer_bottom-slide,length,drawer_depth+2*slide,
+     -tilt_base-drawer_bottom+slide+e);
+ box(x,drawer_y,-drawer_base-e,length,drawer_depth-6,drawer_bottom+drawer_base+2*e);
+ box(x,drawer_lip_y,drawer_top-e,length,3.2+2*slide,5.1);
+ box(drawer_lock_x+drawer_travel/2,drawer_lock_y,-tilt_base-e,drawer_travel+3.5,3.6,.65);
+}
+
+module phone_drawer(){
+ assert(drawer_depth>62 && drawer_right-drawer_left-drawer_travel>=15,
+        "FM-1 profile too small for the phone drawer");
+ difference(){
+  intersection(){
+   rounded(W-.7,D-.7,corner+wall+fit-.35,drawer_bottom,8);
+   union(){
+    box((drawer_left+drawer_right)/2,drawer_y,drawer_bottom,
+        drawer_right-drawer_left,drawer_depth,drawer_top-drawer_bottom);
+    box((drawer_left+drawer_right)/2,drawer_lip_y,drawer_top-e,
+        drawer_right-drawer_left,3.2,4.8+e);
+   }
+  }
+  translate([drawer_lock_x,drawer_lock_y,drawer_bottom-e]){
+   cylinder(d=2.65,h=drawer_top-drawer_bottom+2*e);
+   cylinder(d=6.2,h=1.1+e);
+  }
+  // The speaker remains vented with the drawer closed.
+  for(i=[-2:2],j=[-2:2])let(dx=5.3*(i+(abs(j)%2)/2),dy=4.6*j)
+   if(norm([dx,dy])<speaker[2]/2-2.1)
+    translate([speaker[0]+dx,speaker[1]+dy,drawer_bottom-e])
+     cylinder(d=4.2,h=drawer_top-drawer_bottom+2*e);
+ }
+}
+
 module tray(){
+ difference(){
+  union(){
+   tray_body();
+   if(tilt_feet=="included")tilt_base_shell();
+   if(drawer_enabled)rounded(W,D,corner+wall+fit,-drawer_base,drawer_base-tilt_base+e);
+  }
+  if(drawer_enabled){
+   drawer_channels();
+   speaker_circle(speaker[2]+2*slide,-drawer_base-e,drawer_base-tilt_base+3*e);
+  }
+ }
+}
+module tray_body(){
  difference(){
   union(){
    difference(){
@@ -587,6 +706,7 @@ else if(part=="lid_rail_sample")intersection(){frame();box(W/2,lid_catch_y[1],de
 else if(part=="speaker_sample")intersection(){tray();speaker_circle(speaker[2]+8,-1,floor_h+1.01);}
 else if(part=="tray")tray();else if(part=="frame")frame();else if(part=="keyboard_insert")keyboard_insert();
 else if(part=="transport_lid")lid();else if(part=="bezel")bezel();else if(part=="knob")knob();else if(part=="knob_marker")marker(true);else if(part=="knob_mono"){knob();marker(true);}
+else if(part=="tilt_foot")tilt_foot();else if(part=="phone_drawer")phone_drawer();
 else if(part=="port_cover")port_cover();else if(part=="grille")grille();else if(part=="device")device();
 else if(part=="port_visual")
  for(i=[0:len(port_plugs)-1])intersection(){
@@ -594,5 +714,9 @@ else if(part=="port_visual")
  }
 else if(part=="screen_glass")rounded(display[0],display[1],1,base+body_h,.18,screen[0],screen[1]);
 else if(part=="assembly"){color("DimGray")tray();color("SlateGray")frame();color("Wheat")bezel();color("DarkSeaGreen")grille();
+ if(drawer_enabled)color("#4d9a8e")
+  translate([show_drawer||show_tilt?drawer_travel:0,0,0])phone_drawer();
+ if(tilt_feet=="included")for(s=[-1,1])color("#70b7a3")
+  translate([s*tilt_pivot_x,tilt_pivot_y,tilt_pivot_z])rotate([show_tilt?90:0,0,0])tilt_foot();
  for(p=knobs)translate([p[0],p[1],base+body_h]){color("Coral")knob();color("Ivory")marker(true);}
  if(show_keys && keyboard_cover=="included")color("#84aba0")keyboard_insert(); if(show_panel)color("#6e9592")lid(); if(show_ports)color("#84aba0")port_cover(); %device();}

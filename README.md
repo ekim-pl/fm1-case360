@@ -165,6 +165,38 @@ open the URL shown in the terminal.
 - If a printer-specific 3MF export fails, check the slicer paths and presets
   below. Universal ZIP also lets you assign printer presets in your slicer.
 
+### Folding feet
+
+The **Folding feet** option adds two recessed rear feet in a 12.8 mm base
+when the phone drawer is omitted.
+The **Tilted** view shows the instrument with both feet deployed, at about 13°
+on the stock profile. **Underside** shows the folded position. The complete
+print set includes two copies of the same foot. Choose **Omitted** for the
+original tray depth.
+
+Use two M3 × 22 mm bolts and locknuts per foot, one as a pivot and one to
+lock the foot in the folded or deployed position. Move the locking bolt to the
+other hole when changing positions. Tighten the pivot just enough to take
+up the sideways play while still allowing the foot to turn. Use removable
+supports in the pockets when printing the tray, and clear the 3.3 mm holes
+before assembly. Check the fit and stability of the printed assembly.
+
+### Phone drawer
+
+The **Phone drawer** option adds 8 mm below the folding-foot base. In the
+stock profile, the drawer travels about 147 mm to the right to clear the
+sweep of both feet. A 4.8 mm lip along the keyboard side stops the phone from
+sliding toward the lower edge when the case is tilted. Open the drawer fully
+before deploying the feet, then fold and lock both feet before closing it.
+The **Tilted** view opens the drawer automatically and the **Phone drawer**
+view opens it with the feet folded.
+
+Install the drawer from the right, then fit an M3 × 5 button-head screw into
+the counterbored pilot from below as its travel stop. Remove support material
+from the drawer channels before assembly. The drawer has matching vents over
+the speaker in its stowed position. Export includes the drawer on its own
+plate. Check the fit and the stability of the loaded drawer on a real print.
+
 ## Knobs and bezel
 
 - Choose a basic or pedal-style knob, or one of six profiles based on the references: metal cap, slotted grip, chicken-head pointer, amplifier skirt, fine-knurled barrel and graduated dial. Use **Two-tone top disc** for a contrasting cap or **Radial indicator line** for a colored pointer. The graduated dial has engraved scale ticks.

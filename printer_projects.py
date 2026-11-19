@@ -24,6 +24,8 @@ PROJECTS = {
     'Przymiarki': (('Fit samples', SAMPLES + ('bezel','keyboard_insert','grille','port_cover',*KNOB_SOCKETS)),),
     'Komplet': (('01 Tray', ('tray',)), ('02 Faceplate', ('frame',)),
                 ('03 Lid and accessories', ('transport_lid','keyboard_insert','port_cover','bezel','grille')),
+                ('04 Folding feet', ('tilt_foot','tilt_foot')),
+                ('05 Phone drawer', ('phone_drawer',)),
                 *((f'Knobs {name.removeprefix("knob_")} mm', (name,)*8) for name in KNOB_SOCKETS)),
 }
 
@@ -64,6 +66,8 @@ def build_projects(printer, material, opts, p, destination, *, bundle=None, slic
         raise ValueError('Choose fit samples or the complete model.')
     projects = PROJECTS if bundle is None else {bundle: PROJECTS[bundle]}
     projects = {key: [(f'Knobs {KNOB_SOCKETS[items[0]]} {p[KNOB_SOCKETS[items[0]]+"_bore_d"]} mm' if items[0] in KNOB_SOCKETS else name, tuple(part_selection(items, opts))) for name, items in plates]
+                for key, plates in projects.items()}
+    projects = {key: [(name, items) for name, items in plates if items]
                 for key, plates in projects.items()}
     backend, vendor, machine, bed = MACHINES[printer]
     backend_spec=configuration()['backends'][backend]

@@ -11,7 +11,7 @@ from zipfile import ZipFile
 import numpy as np
 import trimesh
 
-from generator import CHOICES, DEFAULTS, KNOB_SOCKETS, PARTS, geometry, has_marker, print_pose, profile, settings
+from generator import CHOICES, DEFAULTS, KNOB_SOCKETS, PARTS, geometry, has_marker, print_pose, profile, settings, tilt_parameters
 
 
 def verify_assembly(style):
@@ -21,10 +21,20 @@ def verify_assembly(style):
         options['slide'] = .35
     meshes = geometry(options, p, PARTS + ('device', 'screen_glass'))
     knob = meshes.pop('knob')
+    folding_foot = meshes.pop('tilt_foot')
+    tilt = tilt_parameters(p, options)
+    for side in (-1, 1):
+        offset = [side*tilt['tilt_pivot_x'], tilt['tilt_pivot_y'], tilt['tilt_pivot_z']]
+        meshes[f'tilt-foot-{side}'] = folding_foot.copy().apply_translation(offset)
     floor = 3.8 if style == 'pip' else 2
     body_z = max(floor + .55, p['foot_h'] + .9)
     for i, (x, y) in enumerate(p['knobs']):
         meshes[f'knob-{i}'] = knob.copy().apply_translation([x, y, body_z + p['body_h']])
+    if 'phone_drawer' in meshes:
+        for point in ([0,40,1], [0,8.6,-19.4]):
+            probe = trimesh.creation.box([.12, .12, .12]).apply_translation(point)
+            remaining = trimesh.boolean.intersection([probe, meshes['tray']], engine='manifold')
+            assert remaining.volume > .0016, point
     # Probe each outward tooth and the exterior skin in front of its pocket.
     deck = body_z + p['body_h'] + .25
     wall, fit = options['wall'], options['fit']
@@ -140,6 +150,8 @@ def verify_zip(path):
             objs = {obj.get('id'): obj for obj in model.findall('m:resources/m:object', ns)}
             build = model.findall('m:build/m:item', ns)
             assert build
+            if name.endswith('-tilt_foot.3mf'):
+                assert len(build) == 2
             if 'knob' in name and 'bezel' in name and 'grille' in name:
                 assert len(build) == (10 if 'STL/knob.stl' in names else 18)
             def vertices(obj):

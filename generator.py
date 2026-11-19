@@ -23,7 +23,7 @@ import numpy as np
 import trimesh
 
 ROOT = Path(__file__).resolve().parent
-PARTS = ('tray','frame','keyboard_insert','transport_lid','bezel','grille','knob','port_cover')
+PARTS = ('tray','frame','keyboard_insert','transport_lid','bezel','grille','knob','port_cover','tilt_foot','phone_drawer')
 KNOB_SOCKETS = {'knob_6.13': 'master', 'knob_6.17': 'encoder'}
 SAMPLES = ('front_tray_sample','front_frame_sample','rear_tray_sample','rear_frame_sample','tray_sample','frame_sample','rail_sample','port_sample','corner_sample','lid_sample','lid_rail_sample','speaker_sample')
 LIMITS = {
@@ -35,6 +35,8 @@ LIMITS = {
     'bezel_corner': (4, 9, 5.7), 'bezel_press': (.05, .3, .1),
 }
 CHOICES = {
+    'phone_drawer': ('included', 'omitted'),
+    'tilt_feet': ('included', 'omitted'),
     'keyboard_cover': ('included', 'omitted'),
     'knob_pattern': ('fluted', 'diagonal', 'knurled', 'smooth'),
     'bezel_shape': ('rounded', 'cloud', 'bubble'),
@@ -47,7 +49,7 @@ CHOICES = {
 DEFAULTS = {k:v[2] for k,v in LIMITS.items()}
 DEFAULTS.update({key: choices[0] for key, choices in CHOICES.items()})
 DEFAULTS['bezel_label'] = ''
-PALETTE = dict(zip(PARTS, ('#34444b','#516467','#84aba0','#6e9592','#edba6f','#597670','#e58e64','#6e9592')))
+PALETTE = dict(zip(PARTS, ('#34444b','#516467','#84aba0','#6e9592','#edba6f','#597670','#e58e64','#6e9592','#70b7a3','#4d9a8e')))
 PALETTE['knob_marker'] = '#fdf2c6'
 LOCK = Lock()
 
@@ -56,9 +58,17 @@ def has_marker(options):
     return options['knob_mark'] not in ('none', 'side_empty')
 
 
+def has_drawer(options):
+    return options.get('tilt_feet') == 'included' and options.get('phone_drawer') == 'included'
+
+
 def part_selection(names, options):
     for name in names:
         if name == 'keyboard_insert' and options.get('keyboard_cover') == 'omitted':
+            continue
+        if name == 'tilt_foot' and options.get('tilt_feet') == 'omitted':
+            continue
+        if name == 'phone_drawer' and not has_drawer(options):
             continue
         yield name
 
@@ -150,6 +160,19 @@ def mesh(part, config, source_timestamp):
     return m
 
 
+def tilt_parameters(p, o):
+    y = p['body_d']-12
+    drawer = has_drawer(o)
+    z = -9.9 if drawer else -8.4
+    base = 20.8 if drawer else 12.8
+    toe = 31.5 if drawer else 25
+    angle = math.degrees(math.atan2(toe-z-base, y+o['wall']+o['fit']))
+    x = p['body_w']/2-22
+    drawer_left = -p['body_w']/2-o['wall']-o['fit']+2.8
+    return dict(tilt_pivot_x=x, tilt_pivot_y=y, tilt_pivot_z=z, tilt_toe=toe,
+                tilt_angle=angle, drawer_travel=x+4.8+2.3-drawer_left)
+
+
 def geometry(o,p,names):
     def build(name):
         params = p | {k:v for k,v in o.items() if (not k.endswith('_pattern') and k not in ('knob_texture_angle','knurl_angle')) or name.startswith('knob')}
@@ -166,6 +189,8 @@ def geometry(o,p,names):
         if name != 'bezel':
             for key in ('bezel_shape','bezel_badge','bezel_label','bezel_corner'):
                 params.pop(key)
+        if name in ('tray','tilt_foot','phone_drawer') or 'tray_sample' in name or name in ('speaker_sample','corner_sample','port_sample'):
+            params.update(tilt_parameters(p, o))
         return mesh(name,json.dumps(params,sort_keys=True),(ROOT/'case.scad').stat().st_mtime_ns)
     with ThreadPoolExecutor(max_workers=3) as pool:
         return dict(zip(names,pool.map(build,names)))
@@ -198,6 +223,8 @@ def print_pose(name,m,o):
         m.apply_transform(knob_rotation(o))
     elif name in ('bezel', 'frame', 'frame_sample', 'front_frame_sample', 'rear_frame_sample', 'lid_rail_sample', 'rail_sample'):
         m.apply_transform(trimesh.transformations.rotation_matrix(math.pi,[1,0,0]))
+    elif name=='tilt_foot':
+        m.apply_transform(trimesh.transformations.rotation_matrix(math.pi/2,[0,1,0]))
     elif name=='port_cover':
         m.apply_transform(trimesh.transformations.rotation_matrix(-math.pi/2,[1,0,0]))
     elif name.startswith('transport_lid') or name in ('keyboard_insert', 'lid_sample') or (name=='grille' and o['grille_style']!='pip'):
@@ -288,7 +315,9 @@ def package(o,colors,p,samples=False):
             poses[n] = export_mesh(n,base_part.apply_translation(shift))
             markers[n] = (export_mesh('knob_marker',insert.copy().apply_translation(shift)), colors['knob_marker'])
     groups=[[n] for n in names] if samples else [['tray'],['frame'],['keyboard_insert','transport_lid','port_cover'],['bezel','grille',*KNOB_SOCKETS]]
-    groups = [list(part_selection(group, o)) for group in groups] if not samples else groups
+    if not samples:
+        groups.extend([name] for name in ('tilt_foot','phone_drawer') if name in names)
+        groups = [list(part_selection(group, o)) for group in groups]
     out=BytesIO()
     bom=io.StringIO()
     rows=csv.writer(bom)
@@ -297,7 +326,7 @@ def package(o,colors,p,samples=False):
         for i,group in enumerate(groups,1):
             items=[]
             for n in group:
-                count=len(p['knobs']) if n in KNOB_SOCKETS and not samples else 1
+                count=len(p['knobs']) if n in KNOB_SOCKETS and not samples else 2 if n=='tilt_foot' else 1
                 color=colors.get('knob' if n in KNOB_SOCKETS else n,colors['frame'] if n.startswith(('frame','rail')) else colors['tray'])
                 label=export_name(n,p)
                 items.append((label,poses[n],color,count))
@@ -325,8 +354,13 @@ def scene(o,p):
         housing, rotor = sorted(meshes['grille'].split(),key=lambda m:m.volume,reverse=True)
         meshes['grille']=housing
         meshes['grille_rotor']=rotor
+    tilt = tilt_parameters(p, o)
+    foot_offsets = [[s*tilt['tilt_pivot_x'],tilt['tilt_pivot_y'],tilt['tilt_pivot_z']] for s in (-1,1)]
     return {n:{'vertices':m.vertices.round(4).tolist(),'faces':m.faces.tolist(),
-               'offsets':[[x,y,z] for x,y in p['knobs']] if n in ('knob','knob_marker') else [[0,0,0]],
+               'offsets':[[x,y,z] for x,y in p['knobs']] if n in ('knob','knob_marker')
+               else foot_offsets if n=='tilt_foot' else [[0,0,0]],
+               **({'tilt': tilt['tilt_angle']} if n=='tilt_foot' else {}),
+               **({'travel': tilt['drawer_travel']} if n=='phone_drawer' else {}),
                'bounds':m.bounds.round(4).tolist(),
                **({'pivot':p['speaker'][:2]} if n=='grille_rotor' else {})} for n,m in meshes.items()}
 
