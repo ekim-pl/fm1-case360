@@ -8,7 +8,7 @@ for(const el of document.querySelectorAll('[data-i18n]'))el.textContent=t(el.dat
 for(const el of document.querySelectorAll('[data-i18n-label]'))el.setAttribute('aria-label',t(el.dataset.i18nLabel));
 const $ = id => document.getElementById(id);
 const labels = {tray:'Tray', frame:'Fixed faceplate', keyboard_insert:'Keyboard insert', transport_lid:'Transport lid', port_cover:'Rear-port cover', bezel:'Screen bezel', grille:'Speaker cover', knob:'Knobs',knob_marker:'Marker color'};
-const fields = {wall:'Side-wall thickness',fit:'Body clearance',slide:'Lid and grille clearance',roof:'Lid roof thickness',headroom:'Control clearance',
+const fields = {edge_radius:'Outer edge rounding',wall:'Side-wall thickness',fit:'Body clearance',slide:'Lid and grille clearance',roof:'Lid roof thickness',headroom:'Control clearance',
   knob_wall:'Knob wall thickness',knob_extra:'Thickness above bore',knob_fit:'Knob cap clearance (preview)',
   bezel_corner:'Outer corner radius',bezel_press:'Bezel press-fit clearance',
   grille_pitch:'Hole pitch',grille_opening:'Hole diameter or side'};

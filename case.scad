@@ -26,6 +26,7 @@ key_h=1.4;
 button_h=1.4;
 port_plugs=[[-5.5, 9.4, 14, 13], [-18.2, 9.4, 12, 11], [-31.5, 9.4, 16, 12], [-45, 9.4, 18, 16]];
 wall=2.7; fit=0.35; slide=0.25; roof=1.8; headroom=2.0;
+edge_radius=.7; // [.3:.05:1.5]
 knob_pattern="fluted"; // [fluted,diagonal,knurled,smooth]
 knurl_angle=40; // [20:1:60]
 knob_texture_angle=10; // [5:1:25]
@@ -79,7 +80,7 @@ module rounded(w,d,r,z,h,x=0,y=cy){
  translate([x,y,z]) linear_extrude(h) offset(r=r) square([w-2*r,d-2*r],center=true);
 }
 // Quarter-round profiles, with square mating edges at the tray/frame seam.
-module soft_rounded(w,d,r,z,h,x=0,y=cy,edge=.7,lower=true,upper=true){
+module soft_rounded(w,d,r,z,h,x=0,y=cy,edge=edge_radius,lower=true,upper=true){
  a=min(edge,h*.48);
  hull(){
   for(i=[0:4]){
@@ -201,7 +202,7 @@ module keyboard_insert(){
  notch_y=keyboard[1]-insert_d/2-3;
  difference(){
   union(){
-   soft_rounded(keyboard[2]+8.1,insert_d,7.5,insert_z,insert_h,keyboard[0],keyboard[1],.35);
+   soft_rounded(keyboard[2]+8.1,insert_d,7.5,insert_z,insert_h,keyboard[0],keyboard[1],edge_radius*.5);
    keyboard_pins(ledge-insert_pin,2.65,3.1,
                  insert_z-ledge+insert_pin+e);
    rail_h=insert_z-ledge+.73+e;
@@ -275,7 +276,7 @@ module bezel_flange(h){
   rounded(bw-1.7,bh-1.7,max(.7,bezel_corner-.7),h-.1,.1,0,0);
  }
  else difference(){
-  soft_rounded(bw,bh,bezel_corner,0,h,0,0,.3,false,true);
+  soft_rounded(bw,bh,bezel_corner,0,h,0,0,edge_radius*3/7,false,true);
   if(bezel_shape=="cloud"){
    for(s=[-1,1],p=[-.245,0,.245]){
     translate([p*bw,s*(bh/2+3.4),-e])cylinder(r=4.35,h=h+2*e);
@@ -291,7 +292,7 @@ module bezel(){
  translate([screen[0],screen[1],ledge])difference(){
   union(){
    bezel_flange(h);
-   if(bezel_badge!="none")soft_rounded(23,7,2.5,0,h,0,badge_y,.3,false,true);
+   if(bezel_badge!="none")soft_rounded(23,7,2.5,0,h,0,badge_y,edge_radius*3/7,false,true);
    rounded(glass[0]+.8-2*bezel_press,glass[1]+.8-2*bezel_press,5.5,-1.02,1.08,0,0);
    for(s=[-1,1],y=[-8,8]){
     x=s*((glass[0]+.8)/2-bezel_press-.22);
@@ -531,7 +532,7 @@ module port_cover(){
  thickness=port_cover_depth;
  difference(){
   union(){
-   port_profile(rear,thickness,slide,.3);
+   port_profile(rear,thickness,slide,edge_radius*3/7);
    // Small friction pads touch the side faces, clear of the rounded corners.
    for(s=[-1,1],dz=[-port_height*.23,port_height*.23])
     hull(){

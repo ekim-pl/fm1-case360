@@ -28,7 +28,7 @@ KNOB_SOCKETS = {'knob_6.13': 'master', 'knob_6.17': 'encoder'}
 SAMPLES = ('front_tray_sample','front_frame_sample','rear_tray_sample','rear_frame_sample','tray_sample','frame_sample','rail_sample','port_sample','corner_sample','lid_sample','lid_rail_sample','speaker_sample')
 LIMITS = {
     'wall': (2, 3.2, 2.7), 'fit': (.2, .65, .35), 'slide': (.2, .45, .25),
-    'roof': (1.4, 2.6, 1.8), 'headroom': (.8, 4, 2.0),
+    'roof': (1.4, 2.6, 1.8), 'headroom': (.8, 4, 2.0), 'edge_radius': (.3, 1.5, .7),
     'knob_wall': (1.05, 1.65, 1.35), 'knob_extra': (.8, 3.2, .95),
     'knob_fit': (-.4, .3, -.15), 'knob_texture_angle': (5, 25, 10), 'knurl_angle': (20, 60, 40), 'grille_pitch': (2.8, 4.8, 4.2),
     'grille_opening': (1.3, 3.5, 3.0),

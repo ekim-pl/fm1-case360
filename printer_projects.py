@@ -14,7 +14,9 @@ from slicer_profiles import configuration, resolve_profile
 
 
 MACHINES = {
+    'generic-orca': ('orca', 'Custom', 'MyMarlin 0.4 nozzle', 250),
     'S1': ('orca', 'Anycubic', 'Anycubic Kobra S1 0.4 nozzle', 250),
+    'U1-orca': ('orca', 'Snapmaker', 'Snapmaker U1 (0.4 nozzle)', 270),
     'S1-next': ('anycubic', 'Anycubic', 'Anycubic Kobra S1 0.4 nozzle', 250),
     'U1': ('snapmaker', 'Snapmaker', 'Snapmaker U1 (0.4 nozzle)', 270),
 }
@@ -72,7 +74,9 @@ def build_projects(printer, material, opts, p, destination, *, bundle=None, slic
         'anycubic': (vendor, f'Anycubic {material} @{machine}'),
         'snapmaker': (vendor, f'Generic {material}'),
     }[backend]
-    files={'machine':(vendor,machine), 'process':(vendor,f'0.20mm Standard @{machine}'),
+    process = {'generic-orca':'0.20mm Standard @MyMarlin',
+               'U1-orca':'0.20 Standard @Snapmaker U1 (0.4 nozzle)'}.get(printer, f'0.20mm Standard @{machine}')
+    files={'machine':(vendor,machine), 'process':(vendor,process),
            'filament':(filament_vendor,filament_name)}
     executable = slicer or backend_spec['executable']
     candidate = Path(executable).expanduser()

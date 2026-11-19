@@ -250,15 +250,18 @@ require a physical test.
 
 From this directory, run
 `./.venv/bin/python printer_projects.py S1 PLA output`.
-Choose `S1` for Kobra S1 with OrcaSlicer, `S1-next` for Kobra S1 with Anycubic
-Slicer Next, or `U1` for Snapmaker U1 with Snapmaker Orca. Choose `PLA` or `PETG`.
+Choose `generic-orca` for OrcaSlicer’s generic Marlin printer (0.4 mm nozzle,
+250 × 250 mm bed), `S1` for Kobra S1 with OrcaSlicer, `U1-orca` for Snapmaker U1
+with OrcaSlicer, `S1-next` for Kobra S1 with Anycubic Slicer Next, or `U1` for
+Snapmaker U1 with Snapmaker Orca. Verify the generic profile against your printer
+before slicing. Choose `PLA` or `PETG`.
 OrcaSlicer uses Generic PLA and Generic PETG from its filament library.
 The command writes one fit-sample project and one multi-plate full project. Fit
 samples use the same print orientations as their matching parts. Use
 `--slicer path-to-executable` to select the slicer build and `--config wariant.json`
 to use saved options. Projects are saved before slicing.
 
-In the browser, **Print project** offers the three printer and slicer combinations, PLA or PETG,
+In the browser, **Print project** offers the printer and slicer combinations, PLA or PETG,
 and a full set or fit samples. A printer selection produces one unsliced,
 single-filament 3MF using the current case configuration and print orientation.
 Choose **Universal ZIP** to download standard STL and geometry 3MF files
