@@ -12,6 +12,11 @@ DEFAULTS = {
             "executable": "OrcaSlicer",
             "config": str(HOME / ".config/OrcaSlicer"),
         },
+        "anycubic": {
+            "executable": "AnycubicSlicerNext",
+            "config": str(HOME / ".config/AnycubicSlicerNext"),
+            "system_profiles": "/usr/share/AnycubicSlicerNext/resources/profiles",
+        },
         "snapmaker": {
             "executable": "Snapmaker_Orca",
             "config": str(HOME / ".config/Snapmaker_Orca"),
@@ -68,6 +73,10 @@ def resolve_profile(path, backend, kind):
             candidates = [p.resolve() for p in candidates if p.resolve() != current]
             same_dir = [p for p in candidates if p.parent == current.parent]
             pool = same_dir
+            if not pool:
+                kind_root = next((p for p in current.parents if p.name == kind), None)
+                if kind_root:
+                    pool = [p for p in candidates if p.is_relative_to(kind_root)]
             if not pool:
                 config = Path(backend["config"]).expanduser()
                 account_root = None

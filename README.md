@@ -64,9 +64,9 @@ docker compose up --build
 ```
 
 The first build requires internet access and can take a few minutes.
-The image includes Python, OpenSCAD, OrcaSlicer 2.4.2 for the Anycubic Kobra S1,
-and Snapmaker Orca 2.4.1 for the Snapmaker U1. Both slicer releases supply
-the PLA and PETG profiles used for printer-specific exports.
+The image includes Python, OpenSCAD, OrcaSlicer 2.4.2 and Anycubic Slicer Next
+2.0.0.6 for the Anycubic Kobra S1, and Snapmaker Orca 2.4.1 for the Snapmaker U1.
+All three slicers supply PLA and PETG profiles for printer-specific exports.
 
 When the terminal prints `FM-1 configurator`, open
 [http://127.0.0.1:18766/](http://127.0.0.1:18766/). Compose publishes the port
@@ -249,13 +249,15 @@ require a physical test.
 
 From this directory, run
 `./.venv/bin/python printer_projects.py S1 PLA output`.
-Choose `S1` for stock OrcaSlicer or `U1` for Snapmaker Orca, and `PLA` or `PETG`.
-The command writes one fit-sample project and one three-plate full project. Fit
+Choose `S1` for Kobra S1 with OrcaSlicer, `S1-next` for Kobra S1 with Anycubic
+Slicer Next, or `U1` for Snapmaker U1 with Snapmaker Orca. Choose `PLA` or `PETG`.
+OrcaSlicer uses Generic PLA and Generic PETG from its filament library.
+The command writes one fit-sample project and one multi-plate full project. Fit
 samples use the same print orientations as their matching parts. Use
-`--slicer path-to-appimage` to select the slicer build and `--config wariant.json`
+`--slicer path-to-executable` to select the slicer build and `--config wariant.json`
 to use saved options. Projects are saved before slicing.
 
-In the browser, **Print project** offers Kobra S1 or Snapmaker U1, PLA or PETG,
+In the browser, **Print project** offers the three printer and slicer combinations, PLA or PETG,
 and a full set or fit samples. A printer selection produces one unsliced,
 single-filament 3MF using the current case configuration and print orientation.
 Choose **Universal ZIP** to download standard STL and geometry 3MF files
@@ -268,8 +270,10 @@ the project and ignored by Git. Set `FM1_CASE360_CONFIG` to use another path.
 For native Linux runs, open the slicer first to enable the 0.4 mm nozzle, 0.20 mm standard process
 and PLA or PETG presets. The `executable` field in the local config points to
 the executable slicer file. The `config` field points to the slicer
-configuration directory. The exporter looks for preset JSON files under
-`system/Anycubic` or `system/Snapmaker` inside that directory. Open the
+configuration directory. The exporter reads manufacturer and filament library
+presets from its `system` directory. The Anycubic Slicer Next Linux package
+provides its presets under `/usr/share/AnycubicSlicerNext/resources/profiles`.
+Set `system_profiles` if the resources are installed elsewhere. Open the
 exported project in the matching slicer, review the settings and slice it
 before printing.
 

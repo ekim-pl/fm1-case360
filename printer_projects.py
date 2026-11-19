@@ -15,6 +15,7 @@ from slicer_profiles import configuration, resolve_profile
 
 MACHINES = {
     'S1': ('orca', 'Anycubic', 'Anycubic Kobra S1 0.4 nozzle', 250),
+    'S1-next': ('anycubic', 'Anycubic', 'Anycubic Kobra S1 0.4 nozzle', 250),
     'U1': ('snapmaker', 'Snapmaker', 'Snapmaker U1 (0.4 nozzle)', 270),
 }
 PROJECTS = {
@@ -62,10 +63,15 @@ def build_projects(printer, material, opts, p, destination, *, bundle=None, slic
     projects = PROJECTS if bundle is None else {bundle: PROJECTS[bundle]}
     backend, vendor, machine, bed = MACHINES[printer]
     backend_spec=configuration()['backends'][backend]
-    presets=Path(backend_spec['config']).expanduser()/'system'/vendor
-    filament_name=(f'Anycubic {material} @{machine}' if printer=='S1'
-                   else f'Generic {material}')
-    files={'machine':machine,'process':f'0.20mm Standard @{machine}','filament':filament_name}
+    system_profiles=Path(backend_spec['config']).expanduser()/'system'
+    presets=Path(backend_spec.get('system_profiles',system_profiles)).expanduser()
+    filament_vendor, filament_name = {
+        'orca': ('OrcaFilamentLibrary', f'Generic {material} @System'),
+        'anycubic': (vendor, f'Anycubic {material} @{machine}'),
+        'snapmaker': (vendor, f'Generic {material}'),
+    }[backend]
+    files={'machine':(vendor,machine), 'process':(vendor,f'0.20mm Standard @{machine}'),
+           'filament':(filament_vendor,filament_name)}
     executable = slicer or backend_spec['executable']
     candidate = Path(executable).expanduser()
     if not candidate.is_file() and shutil.which(str(executable)):
@@ -77,8 +83,8 @@ def build_projects(printer, material, opts, p, destination, *, bundle=None, slic
     with TemporaryDirectory(prefix='fm1-project-', dir=destination.parent) as scratch:
         scratch=Path(scratch)
         profile_files={}
-        for kind,name in files.items():
-            values,_=resolve_profile(presets/kind/(name+'.json'),backend_spec,kind)
+        for kind,(profile_vendor,name) in files.items():
+            values,_=resolve_profile(presets/profile_vendor/kind/(name+'.json'),backend_spec,kind)
             if kind=='process':
                 process_name=f'FM1 Case 360 {material} 0.20 {printer}'
                 values.update(name=process_name, print_settings_id=process_name)
@@ -105,7 +111,8 @@ def build_projects(printer, material, opts, p, destination, *, bundle=None, slic
             extents[name]=pose.extents
             pose.export(paths[name])
         for project,plates in projects.items():
-            plan={'plates':[{'plate_name':name,'need_arrange':False,
+            # Anycubic Slicer Next crashes in CLI mode when a plate has a name.
+            plan={'plates':[{'plate_name':name if backend != 'anycubic' else '', 'need_arrange':False,
                              'objects':shelf_layout(items,paths,extents,bed)}
                             for name,items in plates]}
             plan_path=scratch/'plan.json'
@@ -143,7 +150,7 @@ if __name__=='__main__':
     parser.add_argument('printer', choices=MACHINES)
     parser.add_argument('material', choices=('PLA','PETG'))
     parser.add_argument('destination',type=Path)
-    parser.add_argument('--slicer',help='Path to OrcaSlicer or Snapmaker Orca AppImage')
+    parser.add_argument('--slicer',help='Path to the slicer executable or AppImage')
     parser.add_argument('--config',type=Path,help='Variant JSON exported by the Case 360 generator')
     args=parser.parse_args()
     args.config=json.loads(args.config.read_text()) if args.config else {}
