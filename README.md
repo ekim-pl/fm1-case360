@@ -183,13 +183,14 @@ is set by the factory control.
 ## Covers, keyboard insert and speaker grille
 
 The transport lid has a continuous skirt and seating ribs that bear along
-both long sides of the fixed faceplate. Pull the sides outward at the grips
+the edges of the fixed faceplate, including supports along the front and rear. Gently flex the sides outward near the catches
 and lift. Use `lid_sample.stl` and `lid_rail_sample.stl` to test the catches.
-Select **Two pieces** to export separate front and rear sections with the
-seam just above the keyboard. Lift the rear section to access the ports.
+A transverse rib beneath the one-piece lid rests on the faceplate between
+the keyboard and the controls. Lift the lid to access the ports.
 
 The keyboard insert uses four tapered pins and two long tapered rails that
-seat in blind recesses in the faceplate. The front notch provides fingernail
+seat in blind recesses in the faceplate. Two tapered contact sections per rail
+press against the groove walls. The front notch provides fingernail
 access. The insert can stay installed under the transport lid. Select **Omitted**
 under **Keyboard cover** to export a faceplate with a plain rim around the
 keyboard opening and skip the insert in the preview and print packages.
@@ -288,12 +289,12 @@ before printing.
    holds it in place. If it rattles, try two thin spring shims above the
    flange. Keep the openings clear. Four adhesive rubber feet about 2 mm high
    can maintain a gap under the tray.
-3. Place the FM‑1 in the tray and snap the fixed faceplate down on all four sides. Three clips along the front and three along the solid section of the rear engage outward into the tray wall. Use the matching tray and faceplate revision. The front and rear tray/frame samples let you test these clips separately.
+3. Place the FM‑1 in the tray and snap the fixed faceplate down on all four sides. Four clips along the front and four along the rear engage outward into the solid sections of the tray wall. Use the matching tray and faceplate revision. The front and rear tray/frame samples let you test these clips separately.
    Press the screen bezel in from above until its flange rests on the faceplate.
 4. Fit the knob samples with light pressure. Check knob rotation, button
    travel and screen visibility. Press the keyboard insert into its four
    sockets, then clip the transport lid around the faceplate. Pull gently
-   outward at the grips to release the lid. See **Exploded** for the assembly order.
+   outward near the catches to release the lid. See **Exploded** for the assembly order.
 
 ## Measure your FM-1
 
@@ -311,7 +312,7 @@ underside of the body, excluding the feet.
 | `keyboard`, `buttons`, `key_h`, `button_h` | Keyboard area `[X, Y, width, depth]`, two button areas `[X, Y, width, depth, radius]`, and key and button heights above the body. |
 | `speaker` | XY center and grille diameter. |
 | `port_x`, `port_w`, `port_bottom`, `port_plugs` | Center, width and bottom edge height of the rear opening. Each plug clearance is `[X, Z, width, height]` in rear view. Check the overall opening width when changing plugs. |
-| `split_y` | Cover boundary between the keyboard and button area. |
+| `split_y` | Legacy profile field retained for loading old variants. |
 
 ### Where the stock dimensions come from
 

@@ -33,7 +33,6 @@ function addRow(parent, title, control) {
 }
 const choiceLabels={
   keyboard_cover:['Keyboard cover',{included:'Included',omitted:'Omitted'}],
-  lid_layout:['Transport lid layout',{single:'One piece',split:'Two pieces'}],
   knob_pattern:['Knob texture',{fluted:'Fluted',diagonal:'Diagonal',knurled:'Knurled',smooth:'Smooth'}],
   knob_shape:['Knob shape',{cylinder:'Cylinder',tapered:'Tapered',mushroom:'Mushroom',pedal:'Pedal style · skirted',pointer:'Pedal style · pointer',metal_cap:'Metal-cap profile',slotted:'Slotted grip',chicken:'Chicken-head pointer',amp_skirt:'Amplifier skirt',knurled_barrel:'Fine-knurled barrel',graduated:'Graduated dial',mw_fine_knurl:'Fine Knurl',mw_hex_nut:'Hex Nut',mw_mini_chicken_head:'Mini Chicken Head',mw_6_flute_synth:'6-Flute Synth',mw_tapered_turret:'Tapered Turret',mw_two_tier_step:'Two-Tier Step',mw_8_point_star:'8-Point Star',mw_12_tooth_cog:'12-Tooth Cog',mw_asymmetric_d_cut:'Asymmetric D-Cut',mw_octa_faceted_crown:'Octa-Faceted Crown'}],
   knob_socket:['Knob socket (preview)',{profile:'Device profile',encoder:'FM-1 encoder',master:'FM-1 master'}],

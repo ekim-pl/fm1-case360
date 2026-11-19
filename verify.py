@@ -28,8 +28,9 @@ def verify_assembly(style):
     # Probe each outward tooth and the exterior skin in front of its pocket.
     deck = body_z + p['body_h'] + .25
     wall, fit = options['wall'], options['fit']
-    sites = [(x, -fit-wall, 1) for x in (-55, 0, 55)]
-    sites += [(x, p['body_d']+fit+wall, -1) for x in (23, 43, 63)]
+    sites = [(x, -fit-wall, 1) for x in (-60, -20, 20, 60)]
+    rear_left = min(-65.5, p['port_x'] - p['port_w']/2 - 6)
+    sites += [(x, p['body_d']+fit+wall, -1) for x in (rear_left, 23, 43, 63)]
     for x, y, inward in sites:
         probe = trimesh.creation.box([.12, .12, .12])
         probe.apply_translation([x, y + inward*wall*.16, deck - 3.15])
@@ -54,9 +55,10 @@ def verify_assembly(style):
                 assert np.max(abs(contact.bounds[:, 0] - edge)) < .13
         elif (left, right) == ('frame', 'keyboard_insert'):
             contacts = sorted(overlap.split(), key=lambda m: m.extents[0])
-            assert len(contacts) == 6
+            assert len(contacts) == 12
             assert all(.005 < c.volume < .03 and c.extents[0] < 3.2 for c in contacts[:4])
-            assert all(.02 < c.volume < .08 and c.extents[0] > 100 for c in contacts[4:])
+            assert all(.09 < c.volume < .18 and 12 < c.extents[0] < 14
+                       and .25 < c.extents[2] < .4 for c in contacts[4:])
         else:
             assert overlap.volume < .02, (style, left, right, overlap.volume)
 

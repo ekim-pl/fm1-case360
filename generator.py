@@ -24,7 +24,6 @@ import trimesh
 
 ROOT = Path(__file__).resolve().parent
 PARTS = ('tray','frame','keyboard_insert','transport_lid','bezel','grille','knob','port_cover')
-LID_SECTIONS = ('transport_lid_front', 'transport_lid_rear')
 KNOB_SOCKETS = {'knob_6.13': 'master', 'knob_6.17': 'encoder'}
 SAMPLES = ('front_tray_sample','front_frame_sample','rear_tray_sample','rear_frame_sample','tray_sample','frame_sample','rail_sample','port_sample','corner_sample','lid_sample','lid_rail_sample','speaker_sample')
 LIMITS = {
@@ -36,7 +35,7 @@ LIMITS = {
     'bezel_corner': (4, 9, 5.7), 'bezel_press': (.05, .3, .1),
 }
 CHOICES = {
-    'keyboard_cover': ('included', 'omitted'), 'lid_layout': ('single', 'split'),
+    'keyboard_cover': ('included', 'omitted'),
     'knob_pattern': ('fluted', 'diagonal', 'knurled', 'smooth'),
     'bezel_shape': ('rounded', 'cloud', 'bubble'),
     'bezel_badge': ('none', 'blank', 'engraved'),
@@ -61,10 +60,7 @@ def part_selection(names, options):
     for name in names:
         if name == 'keyboard_insert' and options.get('keyboard_cover') == 'omitted':
             continue
-        if name == 'transport_lid' and options.get('lid_layout') == 'split':
-            yield from LID_SECTIONS
-        else:
-            yield name
+        yield name
 
 
 def profile(overrides=None):
@@ -85,8 +81,8 @@ def profile(overrides=None):
     for key in ('body_w','body_d','body_h','corner','foot_h','foot_d','master_bore_d','encoder_bore_d','knob_d','knob_h','port_w','key_h','button_h'):
         if p[key] <= 0:
             raise ValueError(f'{key}: dimension must be positive.')
-    if not (0 < p['split_y'] < p['body_d'] and 0 <= p['port_bottom'] < p['body_h']):
-        raise ValueError('Check the lid split and rear cutout height.')
+    if not 0 <= p['port_bottom'] < p['body_h']:
+        raise ValueError('Check the rear cutout height.')
     if min(*p['glass'], *p['display'], *p['keyboard'][2:], p['speaker'][2]) <= 0:
         raise ValueError('Opening dimensions must be positive.')
     return p
@@ -96,6 +92,7 @@ def settings(data):
     if not isinstance(data,dict) or set(data)-{'options','colors','profile'} or any(not isinstance(v,dict) for v in data.values()):
         raise ValueError('Invalid configuration format.')
     overrides = data.get('options', {}).copy()
+    overrides.pop('lid_layout', None)  # Existing variants now use the one-piece lid.
     overrides.pop('bezel_pattern', None)  # Earlier variants used surface texture.
     for key in ('knob_mount', 'shaft_d', 'shaft_flat', 'shaft_depth', 'shaft_fit'):
         overrides.pop(key, None)
@@ -133,6 +130,7 @@ def settings(data):
 @lru_cache(maxsize=96)
 def mesh(part, config, source_timestamp):
     params = json.loads(config)
+    params.pop('split_y', None)
     args = ['openscad','--export-format','asciistl','-o','-']
     for k,v in (params | {'part':part}).items():
         args.extend(['-D', k+'='+json.dumps(v,separators=(',',':'))])
@@ -300,7 +298,7 @@ def package(o,colors,p,samples=False):
             items=[]
             for n in group:
                 count=len(p['knobs']) if n in KNOB_SOCKETS and not samples else 1
-                color=colors.get('knob' if n in KNOB_SOCKETS else 'transport_lid' if n in LID_SECTIONS else n,colors['frame'] if n.startswith(('frame','rail')) else colors['tray'])
+                color=colors.get('knob' if n in KNOB_SOCKETS else n,colors['frame'] if n.startswith(('frame','rail')) else colors['tray'])
                 label=export_name(n,p)
                 items.append((label,poses[n],color,count))
                 rows.writerow((label,count,color,i))
@@ -322,8 +320,6 @@ def package(o,colors,p,samples=False):
 def scene(o,p):
     names = tuple(part_selection(PARTS, o))+('device','screen_glass','port_visual')
     meshes=geometry(o,p,names + (('knob_marker',) if has_marker(o) else ()))
-    if all(name in meshes for name in LID_SECTIONS):
-        meshes['transport_lid'] = trimesh.util.concatenate([meshes.pop(name) for name in LID_SECTIONS])
     z=max(4.35 if o['grille_style']=='pip' else 2.55,p['foot_h']+.9)+p['body_h']
     if o['grille_style']=='pip':
         housing, rotor = sorted(meshes['grille'].split(),key=lambda m:m.volume,reverse=True)
