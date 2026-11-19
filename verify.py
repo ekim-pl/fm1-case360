@@ -25,18 +25,18 @@ def verify_assembly(style):
     body_z = max(floor + .55, p['foot_h'] + .9)
     for i, (x, y) in enumerate(p['knobs']):
         meshes[f'knob-{i}'] = knob.copy().apply_translation([x, y, body_z + p['body_h']])
-    # Check that all six teeth point inward and the exterior wall stays solid.
+    # Probe each outward tooth and the exterior skin in front of its pocket.
     deck = body_z + p['body_h'] + .25
     wall, fit = options['wall'], options['fit']
     sites = [(x, -fit-wall, 1) for x in (-55, 0, 55)]
     sites += [(x, p['body_d']+fit+wall, -1) for x in (23, 43, 63)]
     for x, y, inward in sites:
-        probe = trimesh.creation.box([.3, .3, .3])
-        probe.apply_translation([x, y + inward*wall*.88, deck - 3.1])
-        assert trimesh.boolean.intersection([probe, meshes['frame']], engine='manifold').volume > .026
+        probe = trimesh.creation.box([.12, .12, .12])
+        probe.apply_translation([x, y + inward*wall*.16, deck - 3.15])
+        assert trimesh.boolean.intersection([probe, meshes['frame']], engine='manifold').volume > .0016
         assert trimesh.boolean.intersection([probe, meshes['tray']], engine='manifold').volume < .0001
-        probe.apply_translation([0, inward*(.25-wall*.88), 0])
-        assert trimesh.boolean.intersection([probe, meshes['tray']], engine='manifold').volume > .026
+        probe.apply_translation([0, inward*(.09-wall*.16), 0])
+        assert trimesh.boolean.intersection([probe, meshes['tray']], engine='manifold').volume > .0016
 
     for (left, a), (right, b) in combinations(meshes.items(), 2):
         if left == 'device' and right.startswith('knob-'):
@@ -52,18 +52,27 @@ def verify_assembly(style):
             for edge, contact in zip(np.repeat(edges, 2), contacts):
                 assert contact.volume > .004
                 assert np.max(abs(contact.bounds[:, 0] - edge)) < .13
+        elif (left, right) == ('frame', 'keyboard_insert'):
+            contacts = sorted(overlap.split(), key=lambda m: m.extents[0])
+            assert len(contacts) == 6
+            assert all(.005 < c.volume < .03 and c.extents[0] < 3.2 for c in contacts[:4])
+            assert all(.02 < c.volume < .08 and c.extents[0] > 100 for c in contacts[4:])
         else:
             assert overlap.volume < .02, (style, left, right, overlap.volume)
 
+    tray, cover = meshes['tray'], meshes['port_cover']
+    assert abs(tray.bounds[1, 1] - cover.bounds[1, 1]) < .001
     for travel in (.8, 2, 5):
-        cover = meshes['port_cover'].copy().apply_translation([0,travel,0])
-        overlap = trimesh.boolean.intersection([cover,meshes['transport_lid']], engine='manifold')
-        assert overlap.volume < .001, (style, 'rear cover removal', travel)
+        moved = cover.copy().apply_translation([0, travel, 0])
+        overlap = trimesh.boolean.intersection([moved, tray], engine='manifold')
+        assert overlap.volume < .12, (style, 'rear cover removal', travel)
+    pushed = cover.copy().apply_translation([0, -.2, 0])
+    assert trimesh.boolean.intersection([pushed, tray], engine='manifold').volume > 1
 
     for x, z, width, height in p['port_plugs']:
         plug = trimesh.creation.box([width, 14, height])
         plug.apply_translation([x, p['body_d'] + 7 - .01, body_z + z])
-        for name in ('tray', 'frame', 'transport_lid'):
+        for name in ('tray', 'frame'):
             overlap = trimesh.boolean.intersection([plug, meshes[name]], engine='manifold')
             assert overlap.volume < .001, (style, 'port', x, name, overlap.volume)
 

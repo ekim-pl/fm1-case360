@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 from xml.etree import ElementTree as ET
 
-from generator import KNOB_SOCKETS, SAMPLES, geometry, has_marker, print_pose, profile, settings
+from generator import KNOB_SOCKETS, SAMPLES, export_name, geometry, has_marker, part_selection, print_pose, profile, settings
 from slicer_profiles import configuration, resolve_profile
 
 
@@ -61,6 +61,8 @@ def build_projects(printer, material, opts, p, destination, *, bundle=None, slic
     if bundle is not None and bundle not in PROJECTS:
         raise ValueError('Choose fit samples or the complete model.')
     projects = PROJECTS if bundle is None else {bundle: PROJECTS[bundle]}
+    projects = {key: [(f'Knobs {KNOB_SOCKETS[items[0]]} {p[KNOB_SOCKETS[items[0]]+"_bore_d"]} mm' if items[0] in KNOB_SOCKETS else name, tuple(part_selection(items, opts))) for name, items in plates]
+                for key, plates in projects.items()}
     backend, vendor, machine, bed = MACHINES[printer]
     backend_spec=configuration()['backends'][backend]
     system_profiles=Path(backend_spec['config']).expanduser()/'system'
@@ -107,7 +109,7 @@ def build_projects(printer, material, opts, p, destination, *, bundle=None, slic
         paths,extents={},{}
         for name,source in sources.items():
             pose=print_pose(name,parts[source],opts)
-            paths[name]=scratch/(name+'.stl')
+            paths[name]=scratch/(export_name(name,p)+'.stl')
             extents[name]=pose.extents
             pose.export(paths[name])
         for project,plates in projects.items():

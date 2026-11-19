@@ -18,16 +18,25 @@ const gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha
 let options, colors, profile, model, sceneMode='play', yaw=.40, pitch=.75, zoom=1;
 let version=0, rendered=-1, timer, queued=false, busy=false, exporting=false, raf=0;
 const shown=new Set();
-const status = message => $('status').textContent=t(message);
+const status = message => {
+  const text=t(message);
+  $('status').textContent=text;
+  const line=document.createElement('div');
+  line.textContent=`${new Date().toLocaleTimeString(language)} · ${text}`;
+  $('log').append(line);
+  $('log').scrollTop=$('log').scrollHeight;
+};
 
 function addRow(parent, title, control) {
   const row=document.createElement('label');
   row.className='row';control.setAttribute('aria-label',t(title));row.append(t(title),control);$(parent).append(row);
 }
 const choiceLabels={
-  knob_pattern:['Knob texture',{fluted:'Fluted',diagonal:'Diagonal',smooth:'Smooth'}],
+  keyboard_cover:['Keyboard cover',{included:'Included',omitted:'Omitted'}],
+  lid_layout:['Transport lid layout',{single:'One piece',split:'Two pieces'}],
+  knob_pattern:['Knob texture',{fluted:'Fluted',diagonal:'Diagonal',knurled:'Knurled',smooth:'Smooth'}],
   knob_shape:['Knob shape',{cylinder:'Cylinder',tapered:'Tapered',mushroom:'Mushroom',pedal:'Pedal style · skirted',pointer:'Pedal style · pointer',metal_cap:'Metal-cap profile',slotted:'Slotted grip',chicken:'Chicken-head pointer',amp_skirt:'Amplifier skirt',knurled_barrel:'Fine-knurled barrel',graduated:'Graduated dial',mw_fine_knurl:'Fine Knurl',mw_hex_nut:'Hex Nut',mw_mini_chicken_head:'Mini Chicken Head',mw_6_flute_synth:'6-Flute Synth',mw_tapered_turret:'Tapered Turret',mw_two_tier_step:'Two-Tier Step',mw_8_point_star:'8-Point Star',mw_12_tooth_cog:'12-Tooth Cog',mw_asymmetric_d_cut:'Asymmetric D-Cut',mw_octa_faceted_crown:'Octa-Faceted Crown'}],
-  knob_socket:['Knob socket (preview)',{profile:'Device profile',encoder:'FM-1 encoder · 6.17 mm',master:'FM-1 master · 6.13 mm'}],
+  knob_socket:['Knob socket (preview)',{profile:'Device profile',encoder:'FM-1 encoder',master:'FM-1 master'}],
   knob_mark:['Marker style',{none:'None',side_tab:'Side tab',side_groove:'Side groove with color inlay',side_empty:'Empty side groove',triangle:'Top triangle',dot:'Top dot',top_disc:'Two-tone top disc',radial_line:'Radial indicator line',top_ridge:'Raised top line',top_dots:'Three raised dots'}],
   bezel_shape:['Screen bezel shape',{rounded:'Rounded',cloud:'Cloud',bubble:'Bubble'}],
   bezel_badge:['Logo badge',{none:'None',blank:'Blank badge',engraved:'Engraved label'}],
@@ -36,8 +45,19 @@ const choiceLabels={
 const inputs = {options:{}, colors:{}};
 
 function showRelevant(){
-  const show=(key,yes,kind='options')=>inputs[kind][key].closest('.row').hidden=!yes;
+  const show=(key,yes,kind='options')=>{const input=inputs[kind][key];if(input)input.closest('.row').hidden=!yes;};
+  const keysEnabled=options.keyboard_cover==='included';
+  $('show-keyboard_insert').closest('.row').hidden=!keysEnabled;
+  document.querySelector('[data-view="keyboard"]').hidden=!keysEnabled;
+  show('keyboard_insert',keysEnabled,'colors');
+  if(!keysEnabled){
+    shown.delete('keyboard_insert');
+    if(sceneMode==='keyboard')preset('play');
+    else syncView();
+  }
   show('bezel_label',options.bezel_badge==='engraved');
+  show('knob_texture_angle',options.knob_pattern==='diagonal');
+  show('knurl_angle',options.knob_pattern==='knurled');
   show('knob_marker',!['none','side_empty'].includes(options.knob_mark),'colors');
 }
 function controls(config) {
@@ -82,7 +102,8 @@ function controls(config) {
     inputs.options[key]=input;
     input.onchange=()=>{if(!input.reportValidity()){input.value=options[key];return;}
       options[key]=Number(input.value);regenerate();};
-    addRow('parameters',t(fields[key])+' [mm]',input);
+    const isAngle=key==='knob_texture_angle'||key==='knurl_angle';
+    addRow(isAngle?'finishes':'parameters',isAngle?t('Texture angle')+' [°]':t(fields[key])+' [mm]',input);
   }
   showRelevant();
 }
@@ -96,7 +117,8 @@ function syncView(){
 }
 function preset(mode){
   sceneMode=mode;shown.clear();zoom=1;
-  if(mode==='closed'||mode==='rear'||mode==='exploded')lids.forEach(p=>shown.add(p));
+  if(mode==='closed'||mode==='rear'||mode==='exploded')
+    lids.filter(p=>p!=='keyboard_insert'||options.keyboard_cover==='included').forEach(p=>shown.add(p));
   if(mode==='rear')shown.delete('port_cover');
   if(mode==='keyboard')shown.add('keyboard_insert');
   yaw=mode==='rear'?3.05:.4;
@@ -231,7 +253,7 @@ function exportOptions(){
 function syncExport(){
   const universal=$('exportPrinter').value==='universal';
   $('exportMaterialRow').hidden=universal;
-  $('exportHint').textContent=t(universal?'3MF, STL, palette and settings':'Single-filament 3MF project · ready to slice')+' · '+t('6.13 and 6.17 mm bores');
+  $('exportHint').textContent=t(universal?'3MF, STL, palette and settings':'Single-filament 3MF project · ready to slice')+' · '+profile.master_bore_d+' / '+profile.encoder_bore_d+' mm';
 }
 function regenerate(){
   version++;queued=true;buttons(false);status('Rebuilding geometry…');
@@ -285,7 +307,7 @@ try{
   try{previous=JSON.parse(sessionStorage.getItem('fm1-language-state')??'{}');}catch{}
   sessionStorage.removeItem('fm1-language-state');
   options={...cfg.options,...previous.options};colors={...cfg.colors,...previous.colors};
-  profile=previous.profile??cfg.profile;
+  profile={...cfg.profile,...previous.profile};
   for(const [key,id] of Object.entries({printer:'exportPrinter',material:'exportMaterial',bundle:'exportBundle'})){
     if(previous.export?.[key])$(id).value=previous.export[key];
   }
@@ -295,9 +317,26 @@ try{
     sessionStorage.setItem('fm1-language-state',JSON.stringify({options,colors,profile,export:exportOptions()}));
     const url=new URL(location.href);url.searchParams.set('lang',e.target.value);location.href=url.href;
   };
+  const boreKeys=['master_bore_d','encoder_bore_d'];
+  function showMeasurements(values){
+    for(const key of boreKeys)$(key).value=values[key]??cfg.profile[key];
+  }
+  for(const key of boreKeys)$(key).oninput=()=>{
+    if(!$(key).validity.valid)return;
+    try{
+      const draft=JSON.parse($('profile').value);
+      draft[key]=$(key).valueAsNumber;
+      $('profile').value=JSON.stringify(draft,null,2);
+    }catch{status('Check the syntax of the FM-1 profile JSON.');}
+  };
+  $('profile').oninput=()=>{
+    try{showMeasurements(JSON.parse($('profile').value));}catch{}
+  };
   $('profile').value=JSON.stringify(profile,null,2);
+  showMeasurements(profile);
   $('applyProfile').onclick=()=>{
-    try{profile=JSON.parse($('profile').value);regenerate();}
+    if(!boreKeys.every(key=>$(key).reportValidity()))return;
+    try{profile={...cfg.profile,...JSON.parse($('profile').value)};syncExport();regenerate();}
     catch {status('Check the syntax of the FM-1 profile JSON.');}
   };
   $('loadVariant').onchange=async e=>{
@@ -321,10 +360,11 @@ try{
         for(const [key,input] of Object.entries(inputs[kind]))input.value=values[key];
       }
       $('profile').value=JSON.stringify(profile,null,2);
-      showRelevant();regenerate();
+  showMeasurements(profile);
+      syncExport();showRelevant();regenerate();
     }catch{status('Choose a valid wariant.json file.');}
     finally{e.target.value='';}
   };
   controls(cfg);document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>preset(b.dataset.view));
   preset('play');regenerate();
-}catch(e){status('Start the generator with ./start.');}
+}catch(e){status(t('Start the generator with ./start.')+' '+e.message);}

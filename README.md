@@ -169,7 +169,7 @@ open the URL shown in the terminal.
 
 - Choose a basic or pedal-style knob, or one of six profiles based on the references: metal cap, slotted grip, chicken-head pointer, amplifier skirt, fine-knurled barrel and graduated dial. Use **Two-tone top disc** for a contrasting cap or **Radial indicator line** for a colored pointer. The graduated dial has engraved scale ticks.
 - Choose an exposed side tab, empty side groove, colored recessed side groove, flush triangle or dot, raised line, or three raised dots. With a colored marker the universal 3MF contains multipart knobs. When using STL, import the knob and its matching `_marker.stl` as parts of one object. For single-filament printing, use the matching `_mono.stl`.
-- Each export includes the selected knob style with two nominal bores, **6.13 mm** (`knob_6.13`, master) and **6.17 mm** (`knob_6.17`, encoder). Fit samples include one of each, and the full model includes a set of each. The **Knob socket** and **Knob fit** settings control the preview. Print a sample of each size to check the fit on your unit.
+- Each export includes the selected knob style with two nominal bores. Set `master_bore_d` and `encoder_bore_d` in **FM-1 unit measurements** and click **Apply profile**. The defaults are **6.13 mm** (`knob_6.13`, master) and **6.17 mm** (`knob_6.17`, encoder). Fit samples include one of each, and the full model includes a set of each. The **Knob socket** and **Knob fit** settings control the preview. Print a sample of each size to check the fit on your unit.
 - All bezel outlines are smooth. Rounded, Cloud and Bubble use the same lower seat. Cloud has scalloped edges, and Bubble has a raised, domed outer lip. Press the bezel into the faceplate from above. Its flange rests on the faceplate. Tune the press-fit clearance with the cutout in `rail_sample.stl`. The consistent lower seat allows new visible outlines to be added in `bezel_flange()` in OpenSCAD.
 
 The optional 23 × 7 mm logo badge can be left flat for a decal or custom CAD artwork, or engraved with up to six letters, digits, spaces or hyphens.
@@ -182,18 +182,17 @@ is set by the factory control.
 
 ## Covers, keyboard insert and speaker grille
 
-The full transport lid has continuous walls on both short sides. Two shallow
-catch bumps on each short side engage pockets on the outside of the fixed
-faceplate. Pull gently outward at the grips and lift the lid. Use
-`lid_sample.stl` and `lid_rail_sample.stl` to check the catch profile. The
-full lid determines how much force the sides need to flex. The rear bay stays
-open for cables and the power switch.
+The transport lid has a continuous skirt and seating ribs that bear along
+both long sides of the fixed faceplate. Pull the sides outward at the grips
+and lift. Use `lid_sample.stl` and `lid_rail_sample.stl` to test the catches.
+Select **Two pieces** to export separate front and rear sections with the
+seam just above the keyboard. Lift the rear section to access the ports.
 
-The separate keyboard insert presses into four sockets in the faceplate. Ribs
-on the underside of both long edges seat in shallow grooves in the faceplate.
-Its flange sits over the opening with clearance above the silicone keys, and
-its front notch has a tapered underside recess for a fingernail. It can stay installed under the
-transport lid. Supports inside the lid bear on the faceplate, while the roof clears the knob caps. Use the **Keys covered** view to inspect it on its own.
+The keyboard insert uses four tapered pins and two long tapered rails that
+seat in blind recesses in the faceplate. The front notch provides fingernail
+access. The insert can stay installed under the transport lid. Select **Omitted**
+under **Keyboard cover** to export a faceplate with a plain rim around the
+keyboard opening and skip the insert in the preview and print packages.
 
 | Speaker cover | Description |
 | --- | --- |
@@ -211,8 +210,9 @@ through the gap when the shutter is closed.
 ### Rear-port cover
 
 The optional rear-port cover is a separate friction-fit part. Press it into the
-rear opening after unplugging the cables. Hook a fingernail into the recess behind the bottom tab to reach the
-ports or power switch while the transport lid stays in place. The generator's
+rounded rear opening after unplugging the cables. The inner stops seat its
+outer face flush with the rear wall. Use the recessed grip in the center to
+remove the cover after lifting the transport lid. The generator's
 **Rear ports** view starts with the bay exposed. Toggle **Rear-port cover** to
 preview it installed and choose its color in **Finish and style**.
 
@@ -288,7 +288,7 @@ before printing.
    holds it in place. If it rattles, try two thin spring shims above the
    flange. Keep the openings clear. Four adhesive rubber feet about 2 mm high
    can maintain a gap under the tray.
-3. Place the FM‑1 in the tray and snap the fixed faceplate down on all four sides. Three inward-facing clips run along the front edge and three along the rear solid wall, clear of the port opening. Use the matching tray and faceplate revision. The front and rear tray/frame samples let you test these clips separately.
+3. Place the FM‑1 in the tray and snap the fixed faceplate down on all four sides. Three clips along the front and three along the solid section of the rear engage outward into the tray wall. Use the matching tray and faceplate revision. The front and rear tray/frame samples let you test these clips separately.
    Press the screen bezel in from above until its flange rests on the faceplate.
 4. Fit the knob samples with light pressure. Check knob rotation, button
    travel and screen visibility. Press the keyboard insert into its four
@@ -349,7 +349,7 @@ with `./.venv/bin/python -m pip install manifold3d` and run
 `./.venv/bin/python verify.py --assembly`.
 
 Digital checks covered the nominal perforated and print-in-place designs,
-clearance for the four rear features with the lid on and off, and shutter
+clearance for the four rear features with the lid removed, and shutter
 rotation in 15° increments through 180°. Previous `--info` checks in OrcaSlicer
 2.4.2 and Snapmaker Orca 2.4.1 read the four default geometry plates and a
 print-in-place accessories plate. Fit, latch behavior, material shrinkage

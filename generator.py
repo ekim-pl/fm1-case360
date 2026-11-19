@@ -24,18 +24,20 @@ import trimesh
 
 ROOT = Path(__file__).resolve().parent
 PARTS = ('tray','frame','keyboard_insert','transport_lid','bezel','grille','knob','port_cover')
+LID_SECTIONS = ('transport_lid_front', 'transport_lid_rear')
 KNOB_SOCKETS = {'knob_6.13': 'master', 'knob_6.17': 'encoder'}
 SAMPLES = ('front_tray_sample','front_frame_sample','rear_tray_sample','rear_frame_sample','tray_sample','frame_sample','rail_sample','port_sample','corner_sample','lid_sample','lid_rail_sample','speaker_sample')
 LIMITS = {
     'wall': (2, 3.2, 2.7), 'fit': (.2, .65, .35), 'slide': (.2, .45, .25),
     'roof': (1.4, 2.6, 1.8), 'headroom': (.8, 4, 2.0),
     'knob_wall': (1.05, 1.65, 1.35), 'knob_extra': (.8, 3.2, .95),
-    'knob_fit': (-.4, .3, -.15), 'grille_pitch': (2.8, 4.8, 4.2),
+    'knob_fit': (-.4, .3, -.15), 'knob_texture_angle': (5, 25, 10), 'knurl_angle': (20, 60, 40), 'grille_pitch': (2.8, 4.8, 4.2),
     'grille_opening': (1.3, 3.5, 3.0),
     'bezel_corner': (4, 9, 5.7), 'bezel_press': (.05, .3, .1),
 }
 CHOICES = {
-    'knob_pattern': ('fluted', 'diagonal', 'smooth'),
+    'keyboard_cover': ('included', 'omitted'), 'lid_layout': ('single', 'split'),
+    'knob_pattern': ('fluted', 'diagonal', 'knurled', 'smooth'),
     'bezel_shape': ('rounded', 'cloud', 'bubble'),
     'bezel_badge': ('none', 'blank', 'engraved'),
     'knob_shape': ('cylinder', 'tapered', 'mushroom', 'pedal', 'pointer', 'metal_cap', 'slotted', 'chicken', 'amp_skirt', 'knurled_barrel', 'graduated', 'mw_fine_knurl', 'mw_hex_nut', 'mw_mini_chicken_head', 'mw_6_flute_synth', 'mw_tapered_turret', 'mw_two_tier_step', 'mw_8_point_star', 'mw_12_tooth_cog', 'mw_asymmetric_d_cut', 'mw_octa_faceted_crown'),
@@ -55,6 +57,16 @@ def has_marker(options):
     return options['knob_mark'] not in ('none', 'side_empty')
 
 
+def part_selection(names, options):
+    for name in names:
+        if name == 'keyboard_insert' and options.get('keyboard_cover') == 'omitted':
+            continue
+        if name == 'transport_lid' and options.get('lid_layout') == 'split':
+            yield from LID_SECTIONS
+        else:
+            yield name
+
+
 def profile(overrides=None):
     defaults = json.loads((ROOT/'profile.json').read_text())
     overrides = overrides or {}
@@ -70,7 +82,7 @@ def profile(overrides=None):
     if not all(validate(v, defaults[k]) for k, v in overrides.items()):
         raise ValueError('Invalid FM-1 profile field or dimension.')
     p = defaults | overrides
-    for key in ('body_w','body_d','body_h','corner','foot_h','foot_d','knob_d','knob_h','port_w','key_h','button_h'):
+    for key in ('body_w','body_d','body_h','corner','foot_h','foot_d','master_bore_d','encoder_bore_d','knob_d','knob_h','port_w','key_h','button_h'):
         if p[key] <= 0:
             raise ValueError(f'{key}: dimension must be positive.')
     if not (0 < p['split_y'] < p['body_d'] and 0 <= p['port_bottom'] < p['body_h']):
@@ -121,36 +133,35 @@ def settings(data):
 @lru_cache(maxsize=96)
 def mesh(part, config, source_timestamp):
     params = json.loads(config)
-    with TemporaryDirectory(prefix='fm1-tmp-') as folder:
-        path = Path(folder)/'part.stl'
-        args = ['openscad','--export-format','binstl','-o',str(path)]
-        for k,v in (params | {'part':part}).items():
-            args.extend(['-D', k+'='+json.dumps(v,separators=(',',':'))])
-        run = subprocess.run(args+[str(ROOT/'case.scad')],capture_output=True,text=True,timeout=100)
-        if run.returncode or 'ERROR:' in run.stderr or not path.exists():
-            raise ValueError(f'OpenSCAD ({part}): '+run.stderr[-900:])
-        m = trimesh.load_mesh(path)
-        expected_bodies = len(params['port_plugs']) if part=='port_visual' else 2 if part == 'grille' and params.get('grille_style') == 'pip' else 1
-        if part=='knob_marker' and params['knob_mark']=='top_dots':
-            expected_bodies = 3
-        if not m.is_volume:
-            clean_faces(m)
-        if not m.is_volume or m.body_count != expected_bodies:
-            context = f" ({params['knob_shape']}, {params['knob_mark']}, {params['knob_pattern']})" if part.startswith('knob') else ''
-            raise ValueError(f'{part}{context}: mesh failed validation')
-        return m
+    args = ['openscad','--export-format','asciistl','-o','-']
+    for k,v in (params | {'part':part}).items():
+        args.extend(['-D', k+'='+json.dumps(v,separators=(',',':'))])
+    run = subprocess.run(args+[str(ROOT/'case.scad')],capture_output=True,timeout=100)
+    stderr = run.stderr.decode('utf-8', errors='replace')
+    if run.returncode or 'ERROR:' in stderr or not run.stdout:
+        raise ValueError(f'OpenSCAD ({part}): '+stderr[-900:])
+    m = trimesh.load_mesh(BytesIO(run.stdout), file_type='stl')
+    expected_bodies = len(params['port_plugs']) if part=='port_visual' else 2 if part == 'grille' and params.get('grille_style') == 'pip' else 1
+    if part=='knob_marker' and params['knob_mark']=='top_dots':
+        expected_bodies = 3
+    if not m.is_volume:
+        clean_faces(m)
+    if not m.is_volume or m.body_count != expected_bodies:
+        context = f" ({params['knob_shape']}, {params['knob_mark']}, {params['knob_pattern']})" if part.startswith('knob') else ''
+        raise ValueError(f'{part}{context}: mesh failed validation')
+    return m
 
 
 def geometry(o,p,names):
     def build(name):
-        params = p | {k:v for k,v in o.items() if not k.endswith('_pattern') or name.startswith('knob')}
+        params = p | {k:v for k,v in o.items() if (not k.endswith('_pattern') and k not in ('knob_texture_angle','knurl_angle')) or name.startswith('knob')}
         socket = KNOB_SOCKETS.get(name.removesuffix('_mono'))
         if socket:
             params.update(knob_socket=socket, knob_fit=DEFAULTS['knob_fit'])
             name = 'knob_mono' if name.endswith('_mono') else 'knob'
         if not name.startswith('knob'):
             params.pop('knob_shape')
-            if name not in ('transport_lid', 'lid_sample'):
+            if not (name.startswith('transport_lid') or name == 'lid_sample'):
                 params.pop('knob_mark')
             elif params['knob_mark'] not in ('top_ridge','top_dots'):
                 params.pop('knob_mark')
@@ -191,7 +202,7 @@ def print_pose(name,m,o):
         m.apply_transform(trimesh.transformations.rotation_matrix(math.pi,[1,0,0]))
     elif name=='port_cover':
         m.apply_transform(trimesh.transformations.rotation_matrix(-math.pi/2,[1,0,0]))
-    elif name in ('keyboard_insert', 'transport_lid', 'lid_sample') or (name=='grille' and o['grille_style']!='pip'):
+    elif name.startswith('transport_lid') or name in ('keyboard_insert', 'lid_sample') or (name=='grille' and o['grille_style']!='pip'):
         m.apply_transform(trimesh.transformations.rotation_matrix(math.pi,[1,0,0]))
     m.apply_translation(-m.bounds[0])
     return export_mesh(name,m)
@@ -252,9 +263,19 @@ def three_mf(items, markers):
     return out.getvalue()
 
 
+def export_name(name, p):
+    socket = KNOB_SOCKETS.get(name)
+    if socket is None:
+        return name
+    diameter = p[socket+'_bore_d']
+    if p['master_bore_d'] == p['encoder_bore_d']:
+        return f'knob_{socket}_{diameter}'
+    return f'knob_{diameter}'
+
+
 def package(o,colors,p,samples=False):
     names = SAMPLES+('bezel','keyboard_insert','grille','port_cover') if samples else tuple(n for n in PARTS if n!='knob')
-    names += tuple(KNOB_SOCKETS)
+    names = tuple(part_selection(names, o)) + tuple(KNOB_SOCKETS)
     marked = has_marker(o)
     marker_parts = ('knob_marker', *(n+'_mono' for n in KNOB_SOCKETS)) if marked else ()
     meshes=geometry(o | {'knob_socket':'encoder'},p,names + marker_parts)
@@ -269,6 +290,7 @@ def package(o,colors,p,samples=False):
             poses[n] = export_mesh(n,base_part.apply_translation(shift))
             markers[n] = (export_mesh('knob_marker',insert.copy().apply_translation(shift)), colors['knob_marker'])
     groups=[[n] for n in names] if samples else [['tray'],['frame'],['keyboard_insert','transport_lid','port_cover'],['bezel','grille',*KNOB_SOCKETS]]
+    groups = [list(part_selection(group, o)) for group in groups] if not samples else groups
     out=BytesIO()
     bom=io.StringIO()
     rows=csv.writer(bom)
@@ -278,16 +300,17 @@ def package(o,colors,p,samples=False):
             items=[]
             for n in group:
                 count=len(p['knobs']) if n in KNOB_SOCKETS and not samples else 1
-                color=colors.get('knob' if n in KNOB_SOCKETS else n,colors['frame'] if n.startswith(('frame','rail')) else colors['tray'])
-                items.append((n,poses[n],color,count))
-                rows.writerow((n,count,color,i))
-                z.writestr(f'STL/{n}.stl',poses[n].export(file_type='stl'))
+                color=colors.get('knob' if n in KNOB_SOCKETS else 'transport_lid' if n in LID_SECTIONS else n,colors['frame'] if n.startswith(('frame','rail')) else colors['tray'])
+                label=export_name(n,p)
+                items.append((label,poses[n],color,count))
+                rows.writerow((label,count,color,i))
+                z.writestr(f'STL/{label}.stl',poses[n].export(file_type='stl'))
                 if n in markers:
                     marker, accent = markers[n]
-                    z.writestr(f'STL/{n}_marker.stl', marker.export(file_type='stl'))
-                    z.writestr(f'STL/{n}_mono.stl', print_pose(n,meshes[n+'_mono'],o).export(file_type='stl'))
-                    rows.writerow((n+'_marker',count,accent,i))
-            z.writestr(f'3MF/{i:02d}-{"-".join(group)}.3mf',three_mf(items, markers))
+                    z.writestr(f'STL/{label}_marker.stl', marker.export(file_type='stl'))
+                    z.writestr(f'STL/{label}_mono.stl', print_pose(n,meshes[n+'_mono'],o).export(file_type='stl'))
+                    rows.writerow((label+'_marker',count,accent,i))
+            z.writestr(f'3MF/{i:02d}-{"-".join(export_name(n,p) for n in group)}.3mf',three_mf(items, {export_name(n,p):m for n,m in markers.items()}))
         z.writestr('kolory.csv',bom.getvalue())
         z.writestr('wariant.json',json.dumps(dict(options=o,colors=colors,profile=p),indent=2))
         z.writestr('profile.json',json.dumps(p,indent=2))
@@ -297,8 +320,10 @@ def package(o,colors,p,samples=False):
 
 
 def scene(o,p):
-    names = PARTS+('device','screen_glass','port_visual')
+    names = tuple(part_selection(PARTS, o))+('device','screen_glass','port_visual')
     meshes=geometry(o,p,names + (('knob_marker',) if has_marker(o) else ()))
+    if all(name in meshes for name in LID_SECTIONS):
+        meshes['transport_lid'] = trimesh.util.concatenate([meshes.pop(name) for name in LID_SECTIONS])
     z=max(4.35 if o['grille_style']=='pip' else 2.55,p['foot_h']+.9)+p['body_h']
     if o['grille_style']=='pip':
         housing, rotor = sorted(meshes['grille'].split(),key=lambda m:m.volume,reverse=True)

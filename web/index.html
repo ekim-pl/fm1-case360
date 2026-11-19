@@ -7,7 +7,20 @@
 <canvas id="view" aria-label="3D case. Drag or use arrow keys to rotate." data-i18n-label="3D case. Drag or use arrow keys to rotate." tabindex="0"></canvas>
 <div class="caption"><span data-i18n="Drag to rotate">Drag to rotate</span><div><button id="zoomOut" aria-label="Zoom out" data-i18n-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in" data-i18n-label="Zoom in">+</button></div></div></div>
 <div class="measure"><div><small data-i18n="Play mode">Play mode</small><strong id="openDim">…</strong></div><div><small data-i18n="With lids">With lids</small><strong id="closedDim">…</strong></div></div>
-<p id="status" role="status" data-i18n="Loading model…">Loading model…</p><p id="warnings"></p></section>
+<p id="status" role="status" data-i18n="Loading model…">Loading model…</p><p id="warnings"></p>
+<section class="generator-log" aria-labelledby="logTitle"><h3 id="logTitle" data-i18n="Generator log">Generator log</h3><div id="log" role="log" aria-live="polite" aria-relevant="additions"></div></section>
+<div class="extra-settings"><details><summary data-i18n="Fit and dimensions">Fit and dimensions</summary><div id="parameters"></div></details>
+<details><summary data-i18n="FM-1 unit measurements">FM-1 unit measurements</summary>
+<label class="row"><span data-i18n="Master cover bore [mm]">Master cover bore [mm]</span><input id="master_bore_d" type="number" min="0.01" step="any" required></label>
+<label class="row"><span data-i18n="Encoder cover bore [mm]">Encoder cover bore [mm]</span><input id="encoder_bore_d" type="number" min="0.01" step="any" required></label>
+<label for="profile" data-i18n="Dimension profile in mm">Dimension profile in mm</label>
+<textarea id="profile" rows="10" spellcheck="false"></textarea>
+<button id="applyProfile" data-i18n="Apply profile">Apply profile</button>
+</details>
+<details><summary data-i18n="Load a saved variant">Load a saved variant</summary>
+<label for="loadVariant" data-i18n="Select the extracted wariant.json file">Select the extracted wariant.json file</label>
+<input type="file" id="loadVariant" accept=".json,application/json">
+</details></div></section>
 <aside><h2 data-i18n="Configuration">Configuration</h2>
 <section class="export">
 <h3 data-i18n="Print project">Print project</h3>
@@ -30,15 +43,6 @@
 </section>
 <section><h3 data-i18n="Covers in preview">Covers in preview</h3><div id="covers"></div><label class="row knob-rotation"><span data-i18n="Turn knobs">Turn knobs</span><input id="knobAngle" data-i18n-label="Turn knobs" aria-label="Turn knobs" type="range" min="0" max="360" value="0"><output id="knobAngleValue" for="knobAngle">0°</output></label></section>
 <section><h3 data-i18n="Finish and style">Finish and style</h3><div id="finishes"></div><label class="row" id="shutterControl" hidden><span data-i18n="Shutter closed">Shutter closed</span> <input id="shutter" type="checkbox"></label></section>
-<details><summary data-i18n="Fit and dimensions">Fit and dimensions</summary><div id="parameters"></div></details>
-<details><summary data-i18n="FM-1 unit measurements">FM-1 unit measurements</summary>
-<label for="profile" data-i18n="Dimension profile in mm">Dimension profile in mm</label>
-<textarea id="profile" rows="10" spellcheck="false"></textarea>
-<button id="applyProfile" data-i18n="Apply profile">Apply profile</button>
-</details>
-<details><summary data-i18n="Load a saved variant">Load a saved variant</summary>
-<label for="loadVariant" data-i18n="Select the extracted wariant.json file">Select the extracted wariant.json file</label>
-<input type="file" id="loadVariant" accept=".json,application/json">
-</details>
+
 </aside></main>
 </body></html>

@@ -1,6 +1,6 @@
 // FM-1 Case 360. Millimetres. X centred, Y from keyboard to ports, Z from table.
 // Default hardware dimensions for direct Customizer use; generator loads profile.json.
-part="assembly"; // [assembly,tray,frame,keyboard_insert,transport_lid,port_cover,bezel,grille,knob,knob_marker,device]
+part="assembly"; // [assembly,tray,frame,keyboard_insert,transport_lid,transport_lid_front,transport_lid_rear,port_cover,bezel,grille,knob,knob_marker,device]
 body_w=161.5;
 body_d=96.5;
 body_h=18.7;
@@ -10,6 +10,8 @@ foot_d=13.6;
 feet=[[-67.8, 14.1], [67.8, 14.1], [-67.8, 82.6], [67.8, 82.6]];
 knobs=[[-67.3, 81.3], [-50.1, 81.3], [-67.3, 64.3], [-50.1, 64.3], [10.3, 81.3], [28.5, 81.3], [46.8, 81.3], [65.0, 81.3]];
 knob_d=8.1;
+master_bore_d=6.13;
+encoder_bore_d=6.17;
 knob_h=7;
 screen=[-19.9, 70.1];
 glass=[38.4, 38.5];
@@ -17,15 +19,17 @@ display=[28.1, 28.1];
 keyboard=[0.1, 23.6, 149.8, 35.6];
 buttons=[[-58.9, 50.9, 25.1, 8.0, 1.6], [37.8, 58.5, 64.8, 22.8, 2.8]];
 speaker=[-57.9, 34.0, 27.5];
-port_x=-25.5;
-port_w=72;
-port_bottom=0.5;
+port_x=-26.25;
+port_w=59.5;
+port_bottom=0.65;
 split_y=43.7;
 key_h=1.4;
 button_h=1.4;
 port_plugs=[[-5.5, 9.4, 14, 13], [-18.2, 9.4, 12, 11], [-31.5, 9.4, 16, 12], [-45, 9.4, 18, 16]];
 wall=2.7; fit=0.35; slide=0.25; roof=1.8; headroom=2.0;
-knob_pattern="fluted"; // [fluted,diagonal,smooth]
+knob_pattern="fluted"; // [fluted,diagonal,knurled,smooth]
+knurl_angle=40; // [20:1:60]
+knob_texture_angle=10; // [5:1:25]
 bezel_shape="rounded"; // [rounded,cloud,bubble]
 bezel_corner=5.7;
 bezel_badge="none"; // [none,blank,engraved]
@@ -34,6 +38,8 @@ bezel_press=.1;
 knob_shape="cylinder"; // [cylinder,tapered,mushroom,pedal,pointer,metal_cap,slotted,chicken,amp_skirt,knurled_barrel,graduated,mw_fine_knurl,mw_hex_nut,mw_mini_chicken_head,mw_6_flute_synth,mw_tapered_turret,mw_two_tier_step,mw_8_point_star,mw_12_tooth_cog,mw_asymmetric_d_cut,mw_octa_faceted_crown]
 knob_mark="none"; // [none,side_tab,side_groove,side_empty,triangle,dot,top_disc,radial_line,top_ridge,top_dots]
 knob_mount="cap";
+keyboard_cover="included"; // [included,omitted]
+lid_layout="single"; // [single,split]
 show_keys=false;
 show_panel=false;
 show_ports=false;
@@ -52,33 +58,47 @@ base=max(floor_h+.55,foot_h+.9); deck=base+body_h+0.25;
 plate=1.4; ledge=deck+plate;
 knob_socket="profile"; // [profile,encoder,master]
 reference_socket=knob_socket!="profile";
-bore_d=reference_socket?(knob_socket=="master"?6.13:6.17)+(knob_fit+.15):knob_d+knob_fit;
+bore_d=reference_socket?(knob_socket=="master"?master_bore_d:encoder_bore_d)+(knob_fit+.15):knob_d+knob_fit;
 bore_h=knob_h;
 cap_h=bore_h+knob_extra;
 cap_d=reference_socket?13+2*(knob_wall-1.35):bore_d+2*knob_wall;
 mark_raise=knob_mark=="top_ridge" || knob_mark=="top_dots"?.65:0;
 insert_z=max(ledge,base+body_h+key_h+.35);
-insert_h=1.4;
-insert_pin=1.02;
-panel_top=max(ledge+4.4,base+body_h+cap_h+mark_raise+headroom,base+body_h+button_h+headroom,insert_z+insert_h+headroom)+roof;
+insert_h=1.8;
+insert_pin=.95;
+panel_top=max(ledge+4.4,base+body_h+cap_h+mark_raise+headroom,base+body_h+button_h+headroom,keyboard_cover=="included"?insert_z+insert_h+headroom:0)+roof;
 bw=glass[0]+4; bh=glass[1]+4;
 lid_wall=1.55;
-lid_catch_y=[32,57];
+lid_catch_y=[14,32,57,79];
+port_top=deck-.9;
+port_center=(base+port_bottom+port_top)/2;
+port_height=port_top-base-port_bottom;
+port_radius=2.2;
+port_cover_depth=min(1.95,wall-.55);
+insert_d=keyboard[3]+7.0;
 module box(x,y,z,w,d,h){translate([x-w/2,y-d/2,z])cube([w,d,h]);}
 module rounded(w,d,r,z,h,x=0,y=cy){
  translate([x,y,z]) linear_extrude(h) offset(r=r) square([w-2*r,d-2*r],center=true);
 }
-// Round the exposed horizontal perimeter while leaving the middle of the wall full size.
-module soft_rounded(w,d,r,z,h,x=0,y=cy,edge=.45){
- a=min(edge,h/3);
+// Quarter-round profiles, with square mating edges at the tray/frame seam.
+module soft_rounded(w,d,r,z,h,x=0,y=cy,edge=.7,lower=true,upper=true){
+ a=min(edge,h*.48);
  hull(){
-  rounded(w-2*a,d-2*a,max(.1,r-a),z,.01,x,y);
-  rounded(w,d,r,z+a,h-2*a,x,y);
-  rounded(w-2*a,d-2*a,max(.1,r-a),z+h-.01,.01,x,y);
+  for(i=[0:4]){
+   dz=a*(1-cos(i*22.5));
+   inset=a*(1-sin(i*22.5));
+   if(lower)rounded(w-2*inset,d-2*inset,max(.1,r-inset),z+dz,.01,x,y);
+   if(upper)rounded(w-2*inset,d-2*inset,max(.1,r-inset),z+h-dz-.01,.01,x,y);
+  }
+  if(!lower)rounded(w,d,r,z,.01,x,y);
+  if(!upper)rounded(w,d,r,z+h-.01,.01,x,y);
  }
 }
-module footprint(z,h){soft_rounded(W,D,corner+wall+fit,z,h);}
-module ports(z,h){box(port_x,body_d+1,z,port_w,10,h);}
+module footprint(z,h,lower=true){soft_rounded(W,D,corner+wall+fit,z,h,lower=lower,upper=!lower);}
+module port_profile(y,depth,clearance=0){
+ translate([port_x,y,port_center])rotate([90,0,0])
+  rounded(port_w-2*clearance,port_height-2*clearance,port_radius-clearance,0,depth,0,0);
+}
 module speaker_circle(d,z,h){translate([speaker[0],speaker[1],z])cylinder(d=d,h=h);}
 function foot_diameter(i)=is_list(foot_d)?foot_d[i]:foot_d;
 // Local X points inward at each long-edge clip.
@@ -88,24 +108,23 @@ module long_edge_sites(){
 }
 module long_edge_socket(){
  box(0,0,deck-5,wall*.66,9+2*slide,6);
- // Enlarge the entrance toward the case interior and along the edge.
  hull(){
   box(0,0,deck-.75,wall*.66,9+2*slide,e);
-  box(.1,0,deck,wall*.66+.2,9.9+2*slide,e);
+  box(-.1,0,deck,wall*.66+.2,9.9+2*slide,e);
  }
- box(wall*.47-.4,0,deck-4.1,1.4,7,1.65);
+ box(-wall*.39,0,deck-4.25,wall*.19,7,1.75);
 }
 module long_edge_tab(){
  difference(){
   box(0,0,deck-4.4,wall*.42,8.6,4.5);
-  // A rounded relief lets the stem flex toward the outer wall.
-  translate([-wall*.13-1.05,0,deck-1.6])
+  // The stem flexes inward as the tooth passes the outer lip.
+  translate([wall*.13+1.05,0,deck-1.6])
    rotate([90,0,0])cylinder(r=1.05,h=9,center=true);
  }
  hull(){
   box(0,0,deck-4.2,.35,5,.2);
-  box(wall*.31,0,deck-3.4,wall*.24,6,.5);
-  box(wall*.12,0,deck-2.6,wall*.18,6,e);
+  box(-wall*.33,0,deck-3.4,wall*.22,6,.5);
+  box(-wall*.12,0,deck-2.6,wall*.18,6,e);
  }
 }
 module sockets(){
@@ -120,7 +139,13 @@ module tray(){
    difference(){
     footprint(0,deck);
     rounded(body_w+2*fit,body_d+2*fit,corner+fit,floor_h,deck);
-    ports(base+port_bottom,deck);
+    difference(){
+     rear=body_d+fit+wall;
+     port_profile(rear+e,wall+2*e);
+     for(s=[-1,1])
+      box(port_x+s*(port_w/2-.38),rear-wall/2-port_cover_depth/2-e,port_center,1,
+          wall-port_cover_depth,port_height-2*port_radius);
+    }
     for(i=[0:len(feet)-1])translate([feet[i][0],feet[i][1],base-foot_h-e])
      cylinder(d=foot_diameter(i)+2*fit,h=floor_h+1);
     speaker_circle(speaker[2]+2*slide,-e,floor_h+2*e);
@@ -145,9 +170,11 @@ module lid_pockets(){
  for(s=[-1,1],y=lid_catch_y)
   box(s*(W/2-.12),y,deck+.25,1.5,8.4,.74);
 }
-module keyboard_ribs(z,w,h){
- for(s=[-1,1])
-  rounded(keyboard[2]-14+w,w,w*.49,z,h,keyboard[0],keyboard[1]+s*(keyboard[3]/2+1.58));
+module keyboard_rail(z,w1,w2,h,s){
+ hull(){
+  rounded(keyboard[2]-14+w1,w1,w1*.49,z,e,keyboard[0],keyboard[1]+s*(keyboard[3]/2+2.05));
+  rounded(keyboard[2]-14+w2,w2,w2*.49,z+h-e,e,keyboard[0],keyboard[1]+s*(keyboard[3]/2+2.05));
+ }
 }
 module keyboard_pins(z,d1,d2,h){
  for(s=[-1,1],v=[-.28,.28])
@@ -156,25 +183,27 @@ module keyboard_pins(z,d1,d2,h){
 }
 module frame(){
  difference(){
-  footprint(deck,plate);
+  footprint(deck,plate,false);
   rounded(keyboard[2]+1.2,keyboard[3]+1.2,6.3,deck-e,plate+1,keyboard[0],keyboard[1]);
   rounded(glass[0]+.8,glass[1]+.8,5.5,deck-e,3,screen[0],screen[1]);
   for(p=knobs)translate([p[0],p[1],deck-e])cylinder(d=cap_d+2.95,h=3);
   for(b=buttons)rounded(b[2]+1,b[3]+1,b[4],deck-e,3,b[0],b[1]);
   lid_pockets();
-  keyboard_pins(deck-e,2,2,plate+2*e);
-  keyboard_ribs(ledge-.68,1.48,.68+e);
+  if(keyboard_cover=="included"){
+   keyboard_pins(ledge-1.05,3,3,1.05+e);
+   for(s=[-1,1])keyboard_rail(ledge-.82,2,2,.82+e,s);
+  }
  }
  snap_tabs();
 }
 module keyboard_insert(){
- notch_y=keyboard[1]-(keyboard[3]+4.4)/2-3;
+ notch_y=keyboard[1]-insert_d/2-3;
  difference(){
   union(){
-   soft_rounded(keyboard[2]+8.1,keyboard[3]+4.4,7.5,insert_z,insert_h,keyboard[0],keyboard[1],.35);
-   keyboard_pins(ledge-insert_pin,1.6,2.18-1.4*bezel_press,
+   soft_rounded(keyboard[2]+8.1,insert_d,7.5,insert_z,insert_h,keyboard[0],keyboard[1],.35);
+   keyboard_pins(ledge-insert_pin,2.65,3.1,
                  insert_z-ledge+insert_pin+e);
-   keyboard_ribs(ledge-.5,1.08,insert_z-ledge+.5+e);
+   for(s=[-1,1])keyboard_rail(ledge-.73,1.82,2.04,insert_z-ledge+.73+e,s);
   }
   // Fingernail access at the front edge, clear of the keys.
   translate([keyboard[0],notch_y,ledge-.5-e])
@@ -186,19 +215,17 @@ module keyboard_insert(){
     scale([1.55,1,1])cylinder(r=4,h=e,$fn=36);
   }
   // Shallow underside chamfer for a fingernail at the existing opening.
-  translate([keyboard[0],keyboard[1]-(keyboard[3]+4.4)/2-3,insert_z-e])
+  translate([keyboard[0],notch_y,insert_z-e])
    scale([1.9,1,1])cylinder(r1=4.65,r2=4,h=.45+e,$fn=36);
  }
 }
 module lid(){
  top=panel_top;
  outer=slide+lid_wall;
- bottom=ledge-3.0;
+ bottom=ledge-8.0;
  difference(){
   soft_rounded(W+2*outer,D+2*outer,corner+wall+fit+outer,bottom,top-bottom);
   rounded(W+2*slide,D+2*slide,corner+wall+fit+slide,bottom-e,top-roof-bottom+e);
-  // Leave the rear cover accessible even with the deeper skirt.
-  box(port_x,body_d+fit+wall+1, bottom-e,port_w+3.5,8,deck-bottom+.15);
  }
  // The continuous skirt flexes across the straight sides.
  for(s=[-1,1],y=lid_catch_y){
@@ -214,9 +241,25 @@ module lid(){
    box(s*(W/2+outer-.14),y,ledge-.18,.32,6,.12);
   }
  }
- // Interior stops bear on the fixed faceplate, not on the controls.
- for(x=[-W/2+wall/2,W/2-wall/2],y=[14,32,57,79])
-  translate([x,y,ledge])cylinder(d=1.5,h=top-roof-ledge+e);
+ // Ribs spread the seating load along both straight sides.
+ for(s=[-1,1],y=[23,68])
+  hull(){
+   box(s*(W/2+slide+.32),y,ledge,.7,14,e);
+   box(s*(W/2-.95),y,ledge,1.6,14,e);
+   box(s*(W/2-.95),y,top-roof-e,1.6,14,2*e);
+  }
+}
+module lid_section(front){
+ assert(split_y>37 && split_y<51,"Keep the lid split between the front and rear catches.");
+ outer=slide+lid_wall;
+ ymin=-wall-fit-outer;
+ ymax=body_d+wall+fit+outer;
+ end=front?split_y-slide/2:ymax+e;
+ start=front?ymin-e:split_y+slide/2;
+ intersection(){
+  lid();
+  box(0,(start+end)/2,ledge-8-e,W+2*outer+4,end-start,panel_top-ledge+9);
+ }
 }
 module bezel_flange(h){
  if(bezel_shape=="bubble") hull(){
@@ -258,7 +301,7 @@ pair_gap=min([for(i=[0:len(knobs)-2],j=[i+1:len(knobs)-1]) norm(knobs[i]-knobs[j
 neighbor_gap=min(concat(
  [for(p=knobs)rect_gap(p,screen[0],screen[1]-1.55,bw,bh+3.1)],
  [for(p=knobs,b=buttons)rect_gap(p,b[0],b[1],b[2],b[3])],
- [for(p=knobs)rect_gap(p,keyboard[0],keyboard[1],keyboard[2]+8.1,keyboard[3]+4.4)],
+ [for(p=knobs)rect_gap(p,keyboard[0],keyboard[1],keyboard[2]+8.1,insert_d)],
  [for(p=knobs)min(body_w/2-abs(p[0]),p[1],body_d-p[1])]));
 sweep_r=min(pair_gap/2-.8,neighbor_gap-.8);
 low_r=min(sweep_r,cap_d/2+1.02);
@@ -383,6 +426,28 @@ module knob_bore(){
 
  }
 }
+// Cut two helical groove families into a shallow shell following the actual outline.
+module knurl_grooves(){
+ r=cap_d/2;
+ depth=.32;
+ h=cap_h-.8;
+ twist=h*tan(knurl_angle)*180/(PI*r);
+ difference(){
+  intersection(){
+   difference(){
+    knob_blank();
+    scale([1-depth/r,1-depth/r,1])knob_blank();
+   }
+   union()for(hand=[-1,1])
+    translate([0,0,.4])linear_extrude(height=h,twist=hand*twist,slices=ceil(twist/5),convexity=12)
+     polygon([for(i=[0:17],j=[0:3])
+      let(a=i*20+[-2,-1.9,1.9,2][j],rad=j==1 || j==2?sweep_r+1:.1)
+      [rad*cos(a),rad*sin(a)]]);
+  }
+  if(knob_mark=="side_tab" || knob_mark=="side_groove" || knob_mark=="side_empty")
+   box(0,-sweep_r/2,0,2.1,sweep_r+1,cap_h);
+ }
+}
 module knob(){
  difference(){
   knob_blank();
@@ -394,11 +459,12 @@ module knob(){
   teeth=knob_shape=="knurled_barrel"?36:knob_shape=="metal_cap"?22:18;
   radius=cap_d/2+(knob_shape=="chicken"?.58:knob_shape=="knurled_barrel"?.32:.07);
   flute_h=knob_shape=="chicken"?cap_h*.22:cap_h-.75;
-  if(knob_shape[0]!="m" || knob_shape[1]!="w")if(knob_pattern!="smooth")for(i=[0:teeth-1])
+  if(knob_pattern=="knurled")knurl_grooves();
+  else if(knob_shape[0]!="m" || knob_shape[1]!="w")if(knob_pattern!="smooth")for(i=[0:teeth-1])
    if((knob_mark!="side_tab" && knob_mark!="side_groove" && knob_mark!="side_empty")
       || min(i,teeth-i)>1)
-    rotate([0,0,i*360/teeth])translate([0,-radius,-e])
-     rotate([0,knob_pattern=="diagonal"?10:0,0])cylinder(d=teeth==36?.58:.72,h=flute_h);
+     rotate([0,0,i*360/teeth])translate([0,-radius,-e])
+      rotate([0,knob_pattern=="diagonal"?knob_texture_angle:0,0])cylinder(d=teeth==36?.58:.72,h=flute_h);
 
  }
  if(knob_mount=="cap" && !reference_socket)for(a=[60:120:300])rotate([0,0,a])
@@ -454,28 +520,22 @@ module grille(){if(pip)pip_grille();else
 }
 module port_cover(){
  rear=body_d+fit+wall;
- bottom=base+port_bottom;
- top=deck-.59;
- cover_h=top-bottom+.75;
- // Flat outside face and a low pull tab below the opening.
- translate([port_x,rear+1.55,bottom-.75+cover_h/2])
-  rotate([90,0,0])soft_rounded(port_w+2.6,cover_h,1.55,0,1.55,0,0,.35);
+ thickness=port_cover_depth;
  difference(){
-  translate([port_x,rear+1.55,bottom-1.25])
-   rotate([90,0,0])rounded(15,4,1.6,0,1.55,0,0);
-  translate([port_x,rear+.65,bottom-3.23])
-   rotate([90,0,0])rounded(9,2.5,1,0,.65+e,0,0);
- }
- // The three-sided rim locates the cover inside the rear wall.
- rim_w=port_w-2*slide;
- box(port_x,rear-.72,bottom+slide,rim_w,1.64,1.2);
- for(s=[-1,1]){
-  x=port_x+s*(rim_w/2-.6);
-  box(x,rear-.72,bottom+slide,1.2,1.64,top-bottom-slide-1.1);
-  for(z=[bottom+3.2,top-3.2])hull(){
-   box(x,rear-.72,z,1.2,1.55,1.3);
-   box(port_x+s*(port_w/2-.16),rear-.7,z+.25,.52,.45,.8);
+  union(){
+   port_profile(rear,thickness,slide);
+   // Small friction pads touch the side faces, clear of the rounded corners.
+   for(s=[-1,1],dz=[-port_height*.23,port_height*.23])
+    hull(){
+     box(port_x+s*(port_w/2-slide-.22),rear-thickness*.68,port_center+dz,.5,.7,1.35);
+     box(port_x+s*(port_w/2-.08),rear-thickness*.68,port_center+dz+.25,.3,.45,.75);
+    }
   }
+  translate([port_x,rear+e,port_center])rotate([90,0,0])
+   hull(){
+    rounded(16,4,1.8,0,e,0,0);
+    rounded(16,5.4,1.8,thickness*.54,thickness*.12,0,.55);
+   }
  }
 }
 module port_recess(i,depth) {
@@ -513,11 +573,11 @@ else if(part=="frame_sample")intersection(){frame();snap_sample();}
 else if(part=="rail_sample")intersection(){frame();box(screen[0],screen[1],deck-1,bw+7,bh+6,8);}
 else if(part=="port_sample")intersection(){tray();box(port_x,body_d,0,port_w+12,12,deck+1);}
 else if(part=="corner_sample")intersection(){tray();box(-body_w/2+16,13,-1,40,32,deck+2);}
-else if(part=="lid_sample")intersection(){lid();box(W/2,lid_catch_y[1],ledge-3-e,10,18,20);}
+else if(part=="lid_sample")intersection(){lid();box(W/2,lid_catch_y[1],ledge-8-e,10,18,25);}
 else if(part=="lid_rail_sample")intersection(){frame();box(W/2,lid_catch_y[1],deck-.1,10,18,8);}
 else if(part=="speaker_sample")intersection(){tray();speaker_circle(speaker[2]+8,-1,floor_h+1.01);}
 else if(part=="tray")tray();else if(part=="frame")frame();else if(part=="keyboard_insert")keyboard_insert();
-else if(part=="transport_lid")lid();else if(part=="bezel")bezel();else if(part=="knob")knob();else if(part=="knob_marker")marker(true);else if(part=="knob_mono"){knob();marker(true);}
+else if(part=="transport_lid")lid();else if(part=="transport_lid_front")lid_section(true);else if(part=="transport_lid_rear")lid_section(false);else if(part=="bezel")bezel();else if(part=="knob")knob();else if(part=="knob_marker")marker(true);else if(part=="knob_mono"){knob();marker(true);}
 else if(part=="port_cover")port_cover();else if(part=="grille")grille();else if(part=="device")device();
 else if(part=="port_visual")
  for(i=[0:len(port_plugs)-1])intersection(){
@@ -526,4 +586,4 @@ else if(part=="port_visual")
 else if(part=="screen_glass")rounded(display[0],display[1],1,base+body_h,.18,screen[0],screen[1]);
 else if(part=="assembly"){color("DimGray")tray();color("SlateGray")frame();color("Wheat")bezel();color("DarkSeaGreen")grille();
  for(p=knobs)translate([p[0],p[1],base+body_h]){color("Coral")knob();color("Ivory")marker(true);}
- if(show_keys)color("#84aba0")keyboard_insert(); if(show_panel)color("#6e9592")lid(); if(show_ports)color("#84aba0")port_cover(); %device();}
+ if(show_keys && keyboard_cover=="included")color("#84aba0")keyboard_insert(); if(show_panel)color("#6e9592"){if(lid_layout=="split"){lid_section(true);lid_section(false);}else lid();} if(show_ports)color("#84aba0")port_cover(); %device();}
