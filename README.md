@@ -174,12 +174,13 @@ on the stock profile. **Underside** shows the folded position. The complete
 print set includes two copies of the same foot. Choose **Omitted** for the
 original tray depth.
 
-Use two M3 × 22 mm bolts and locknuts per foot, one as a pivot and one to
-lock the foot in the folded or deployed position. Move the locking bolt to the
-other hole when changing positions. Tighten the pivot just enough to take
-up the sideways play while still allowing the foot to turn. Use removable
-supports in the pockets when printing the tray, and clear the 3.3 mm holes
-before assembly. Check the fit and stability of the printed assembly.
+Use one M3 × 22 mm bolt and a locknut per foot as the pivot. Tighten the
+locknut just enough to take up sideways play while still allowing rotation.
+The printed spring clicks into either position. When the foot is deployed,
+its heel transfers the load into a fixed stop in the tray. Lift the back of
+the case before folding the feet. Use removable supports in the pockets, clear
+the spring slots and the 3.3 mm pivot holes, and check the snap and stability
+on the print before use.
 
 ### Phone drawer
 
@@ -187,7 +188,7 @@ The **Phone drawer** option adds 8 mm below the folding-foot base. In the
 stock profile, the drawer travels about 147 mm to the right to clear the
 sweep of both feet. A 4.8 mm lip along the keyboard side stops the phone from
 sliding toward the lower edge when the case is tilted. Open the drawer fully
-before deploying the feet, then fold and lock both feet before closing it.
+before deploying the feet, then fold both feet until they click before closing it.
 The **Tilted** view opens the drawer automatically and the **Phone drawer**
 view opens it with the feet folded.
 

@@ -148,7 +148,13 @@ tilt_toe=drawer_enabled?31.5:25;
 tilt_angle=atan((tilt_toe-tilt_pivot_z-(drawer_enabled?drawer_base:tilt_base))/(tilt_pivot_y+wall+fit));
 tilt_foot_w=9.6;
 tilt_pin_d=3.3;
-tilt_lock=4.6;
+tilt_detent_y=2.15;
+tilt_detent_z=2.15;
+tilt_spring_lower=2.08;
+tilt_spring_upper=3.55;
+tilt_spring_thickness=1.25;
+tilt_stop_y=-3;
+tilt_stop_z=5.3;
 
 module tilt_pin(x,y,z,length){
  translate([x,y,z])rotate([0,90,0])cylinder(d=tilt_pin_d,h=length,center=true);
@@ -157,12 +163,36 @@ module tilt_foot(){
  slope=tan(tilt_angle);
  difference(){
   rotate([90,0,90])linear_extrude(tilt_foot_w,center=true)
-   polygon([[-tilt_toe-3*slope,-3],[-tilt_toe+3*slope,3],[2,3],[6.8,2.45],
+   polygon([[-tilt_toe-3*slope,-3],[-tilt_toe+3*slope,3],[2,3],[6.8,3],
             [6.8,-2.45],[2,-3]]);
   tilt_pin(0,0,0,tilt_foot_w+2*e);
-  tilt_pin(0,tilt_lock,0,tilt_foot_w+2*e);
+  for(z=[-tilt_detent_z,tilt_detent_z])
+   translate([tilt_foot_w/2+.30,tilt_detent_y,z])sphere(r=.95,$fn=32);
  }
 }
+module tilt_detent_tip(x){
+ inner=x+tilt_foot_w/2+slide;
+ intersection(){
+  translate([inner+.18,tilt_pivot_y+tilt_detent_y,tilt_pivot_z+tilt_detent_z])sphere(r=.83,$fn=32);
+  box(inner,tilt_pivot_y+tilt_detent_y,tilt_pivot_z+tilt_spring_lower,3,3,1.1);
+ }
+}
+
+module tilt_spring_clearance(x){
+ inner=x+tilt_foot_w/2+slide;
+ relief=2.45;
+ y=tilt_pivot_y-2.8;
+ length=12.8;
+ z=tilt_pivot_z;
+ // An inner leaf remains rooted at the forward end of the cheek.
+ box(inner+(relief+tilt_spring_thickness)/2,y,z+tilt_spring_lower-e,
+     relief-tilt_spring_thickness,length,tilt_spring_upper-tilt_spring_lower+2*e);
+ box(inner+relief/2-e/2,y,z+tilt_spring_lower-.36,relief+e,length,.36+e);
+ box(inner+relief/2-e/2,y,z+tilt_spring_upper-e,relief+e,length,.45+e);
+ box(inner+relief/2-e/2,tilt_pivot_y+3.35,z+tilt_spring_lower-e,
+     relief+e,.50,tilt_spring_upper-tilt_spring_lower+2*e);
+}
+
 module tilt_base_shell(){
  assert(tilt_pivot_x>=20 && tilt_pivot_y>32, "FM-1 profile too small for rear tilt feet");
  pocket_front=tilt_pivot_y-(tilt_toe+(drawer_enabled?3.1:4));
@@ -177,15 +207,24 @@ module tilt_base_shell(){
     for(s=[-1,1])box(s*tilt_pivot_x,(pocket_front+pocket_rear)/2,-tilt_base-e,
                       36,pocket_rear-pocket_front,tilt_base-.7+e);
    }
-   for(s=[-1,1],side=[-1,1])
-    box(s*tilt_pivot_x+side*(tilt_foot_w/2+slide+1.8),tilt_pivot_y,-tilt_base,3.6,17,tilt_base-.7+e);
+   for(s=[-1,1])let(x=s*tilt_pivot_x){
+    box(x-tilt_foot_w/2-slide-1.8,tilt_pivot_y,-tilt_base,3.6,17,tilt_base-.7+e);
+    union(){
+     difference(){
+      box(x+tilt_foot_w/2+slide+1.8,tilt_pivot_y-1.75,-tilt_base,3.6,20.5,tilt_base-.7+e);
+      tilt_spring_clearance(x);
+     }
+     tilt_detent_tip(x);
+    }
+    // The heel bears against this face at 90 degrees.
+    stop_z=tilt_pivot_z+tilt_stop_z;
+    box(x,tilt_pivot_y+tilt_stop_y-2,stop_z,9,4,-.7+e-stop_z);
+   }
   }
   speaker_circle(speaker[2]+2*slide,-tilt_base-e,tilt_base+3*e);
   for(s=[-1,1]){
    x=s*tilt_pivot_x;
    tilt_pin(x,tilt_pivot_y,tilt_pivot_z,37);
-   tilt_pin(x,tilt_pivot_y+tilt_lock,tilt_pivot_z,37);
-   tilt_pin(x,tilt_pivot_y,tilt_pivot_z+tilt_lock,37);
   }
  }
 }

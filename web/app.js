@@ -32,8 +32,8 @@ function addRow(parent, title, control) {
   row.className='row';control.setAttribute('aria-label',t(title));row.append(t(title),control);$(parent).append(row);
 }
 const choiceLabels={
-  phone_drawer:['Phone drawer',{included:'Included',omitted:'Omitted'}],
-  tilt_feet:['Folding feet',{included:'Included',omitted:'Omitted'}],
+  phone_drawer:['Retractable phone drawer',{included:'With drawer',omitted:'Without drawer'}],
+  tilt_feet:['Folding feet',{included:'With feet',omitted:'Without feet'}],
   keyboard_cover:['Keyboard cover',{included:'Included',omitted:'Omitted'}],
   knob_pattern:['Knob texture',{fluted:'Fluted',diagonal:'Diagonal',knurled:'Knurled',smooth:'Smooth'}],
   knob_shape:['Knob shape',{cylinder:'Cylinder',tapered:'Tapered',mushroom:'Mushroom',pedal:'Pedal style · skirted',pointer:'Pedal style · pointer',metal_cap:'Metal-cap profile',slotted:'Slotted grip',chicken:'Chicken-head pointer',amp_skirt:'Amplifier skirt',knurled_barrel:'Fine-knurled barrel',graduated:'Graduated dial',mw_fine_knurl:'Fine Knurl',mw_hex_nut:'Hex Nut',mw_mini_chicken_head:'Mini Chicken Head',mw_6_flute_synth:'6-Flute Synth',mw_tapered_turret:'Tapered Turret',mw_two_tier_step:'Two-Tier Step',mw_8_point_star:'8-Point Star',mw_12_tooth_cog:'12-Tooth Cog',mw_asymmetric_d_cut:'Asymmetric D-Cut',mw_octa_faceted_crown:'Octa-Faceted Crown'}],
