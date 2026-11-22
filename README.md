@@ -65,7 +65,7 @@ docker compose up --build
 
 The first build requires internet access and can take a few minutes.
 The image includes Python, OpenSCAD, OrcaSlicer 2.4.2 and Anycubic Slicer Next
-2.0.0.6 for the Anycubic Kobra S1, and Snapmaker Orca 2.4.1 for the Snapmaker U1.
+2.0.0.6 for the Anycubic Kobra S1, and Snapmaker Orca 2.4.1 for the Snapmaker U1 and Artisan.
 All three slicers supply PLA and PETG profiles for printer-specific exports.
 
 When the terminal prints `FM-1 configurator`, open
@@ -174,6 +174,8 @@ collar and base share one continuous outer wall. Four
 friction ribs hold it in place. Pull the stand straight down to remove it.
 The same tray fits both stand versions and can also be used on its own.
 The stand adds 12.8 mm below the tray when the phone drawer is omitted.
+With the feet deployed, the beveled front edge rests on the same plane as
+both foot tips. The bevel follows the angle of each stand version.
 The **Tilted** view shows the instrument with both feet deployed, at about 13°
 on the stock profile. **Underside** shows the folded position. The complete
 print set includes two copies of the same foot. Choose **Omitted** for the
@@ -210,16 +212,23 @@ an unloaded prototype first.
 ### Phone drawer
 
 The **Phone drawer** option adds 8 mm to the detachable stand. In the
-stock profile, the drawer travels about 147 mm to the right to clear the
-sweep of both feet. A 4.8 mm lip along the keyboard side stops the phone from
-sliding toward the lower edge when the case is tilted. Open the drawer fully
-before deploying the feet, then fold both feet until they click before closing it.
-The **Tilted** view opens the drawer automatically and the **Phone drawer**
-view opens it with the feet folded.
+stock profile, the drawer travels about 147 mm to either side with the stop
+in the opposite socket, or about 74 mm in either direction from the middle
+socket. Its rounded
+opening clears the feet when stowed, fully extended, and through the middle
+of its travel. Fold the feet before sliding the drawer past the closed side.
+The **Tilted** view shows the feet deployed with the drawer stowed. The feet
+project 36.5 mm from the hinge axis when deployed. The **Phone drawer** view
+shows the extended drawer with both feet folded. A 4.8 mm lip flush with the
+keyboard-side edge stops the phone from sliding when the case is tilted.
 
-Install the drawer from the right, then fit an M3 × 5 button-head screw into
-the counterbored pilot from below as its travel stop. Remove support material
-from the drawer channels before assembly. The drawer has matching vents over
+Slide the drawer in from either side and center it. Insert the printed
+`drawer_stop.stl` from below and turn its grip 90° until it clicks into the
+socket. Fit it in the left socket for full travel to the right, the right
+socket for full travel to the left, or the middle socket for shorter travel
+both ways. Reverse the quarter turn to take it out. The configurator's
+**Phone drawer** view has a socket selector and travel slider.
+Remove support material from the drawer channels before assembly. The drawer has matching vents over
 the speaker in its stowed position. Export includes the drawer on its own
 plate. Check the fit and the stability of the loaded drawer on a real print.
 
@@ -315,10 +324,13 @@ From this directory, run
 `./.venv/bin/python printer_projects.py S1 PLA output`.
 Choose `generic-orca` for OrcaSlicer’s generic Marlin printer (0.4 mm nozzle,
 250 × 250 mm bed), `S1` for Kobra S1 with OrcaSlicer, `U1-orca` for Snapmaker U1
-with OrcaSlicer, `S1-next` for Kobra S1 with Anycubic Slicer Next, or `U1` for
-Snapmaker U1 with Snapmaker Orca. Verify the generic profile against your printer
+with OrcaSlicer, `S1-next` for Kobra S1 with Anycubic Slicer Next, and `U1` for
+Snapmaker U1 with Snapmaker Orca. For Snapmaker Artisan, choose `Artisan-orca` with
+OrcaSlicer or `Artisan` with Snapmaker Orca. Both use the Artisan 0.4 mm nozzle
+preset, a 400 × 400 mm bed, and Snapmaker dual-extrusion PLA or PETG presets.
+Verify the generic profile against your printer
 before slicing. Choose `PLA` or `PETG`.
-OrcaSlicer uses Generic PLA and Generic PETG from its filament library.
+The other OrcaSlicer printer options use Generic PLA and Generic PETG from its filament library.
 The command writes one fit-sample project and one multi-plate full project. Fit
 samples use the same print orientations as their matching parts. Use
 `--slicer path-to-executable` to select the slicer build and `--config wariant.json`

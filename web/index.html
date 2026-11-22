@@ -6,6 +6,10 @@
 <div class="stage"><div class="tabs" aria-label="View" data-i18n-label="View"><button data-view="play" aria-pressed="true" data-i18n="Play">Play</button><button data-view="keyboard" aria-pressed="false" data-i18n="Keys covered">Keys covered</button><button data-view="closed" data-i18n="Transport">Transport</button><button data-view="rear" aria-pressed="false" data-i18n="Rear ports">Rear ports</button><button data-view="bottom" data-i18n="Underside">Underside</button><button data-view="tilt" aria-pressed="false" data-i18n="Tilted">Tilted</button><button data-view="drawer" aria-pressed="false" data-i18n="Phone drawer">Phone drawer</button><button data-view="exploded" data-i18n="Exploded">Exploded</button></div>
 <canvas id="view" aria-label="3D case. Drag or use arrow keys to rotate." data-i18n-label="3D case. Drag or use arrow keys to rotate." tabindex="0"></canvas>
 <div class="caption"><span data-i18n="Drag to rotate">Drag to rotate</span><div><button id="zoomOut" aria-label="Zoom out" data-i18n-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in" data-i18n-label="Zoom in">+</button></div></div></div>
+<div id="drawerControls" hidden>
+<label class="row"><span data-i18n="Stop socket">Stop socket</span><select id="drawerSocket"><option value="-1" data-i18n="Left · full travel right">Left · full travel right</option><option value="0" selected data-i18n="Center · travel both ways">Center · travel both ways</option><option value="1" data-i18n="Right · full travel left">Right · full travel left</option></select></label>
+<label class="row"><span data-i18n="Drawer travel">Drawer travel</span><input id="drawerTravel" type="range" min="-100" max="100" value="100"><output id="drawerTravelValue" for="drawerTravel">0 mm</output></label>
+</div>
 <div class="measure"><div><small data-i18n="Play mode">Play mode</small><strong id="openDim">…</strong></div><div><small data-i18n="With lids">With lids</small><strong id="closedDim">…</strong></div></div>
 <p id="status" role="status" data-i18n="Loading model…">Loading model…</p><p id="warnings"></p>
 <section class="generator-log" aria-labelledby="logTitle"><h3 id="logTitle" data-i18n="Generator log">Generator log</h3><div id="log" role="log" aria-live="polite" aria-relevant="additions"></div></section>
@@ -30,8 +34,10 @@
 <option value="generic-orca">Generic printer · OrcaSlicer (Marlin, 250 × 250 mm)</option>
 <option value="S1">Kobra S1 · OrcaSlicer</option>
 <option value="U1-orca">Snapmaker U1 · OrcaSlicer</option>
+<option value="Artisan-orca">Snapmaker Artisan · OrcaSlicer</option>
 <option value="S1-next">Kobra S1 · Anycubic Slicer Next</option>
 <option value="U1">Snapmaker U1 · Snapmaker Orca</option>
+<option value="Artisan">Snapmaker Artisan · Snapmaker Orca</option>
 </select></label>
 <label id="exportMaterialRow" class="row" hidden><span data-i18n="Material">Material</span>
 <select id="exportMaterial" data-i18n-label="Material" aria-label="Material"><option value="PLA">PLA</option><option value="PETG" selected>PETG</option></select></label>

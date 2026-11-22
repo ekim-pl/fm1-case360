@@ -2,7 +2,7 @@
 import argparse
 import json
 from itertools import combinations
-from math import dist
+from math import dist, radians
 from io import BytesIO
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -14,12 +14,79 @@ import trimesh
 from generator import CHOICES, DEFAULTS, KNOB_SOCKETS, PARTS, geometry, has_marker, print_pose, profile, settings, tilt_parameters
 
 
+def verify_drawer_foot_clearance():
+    p = profile()
+    for mode in ('included', 'print_in_place'):
+        options = DEFAULTS | {'phone_drawer': 'included', 'tilt_feet': mode}
+        meshes = geometry(options, p, ('phone_drawer', 'tilt_foot'))
+        drawer, foot = meshes['phone_drawer'], meshes['tilt_foot']
+        tilt = tilt_parameters(p, options)
+        assert tilt['tilt_toe'] == 36.5
+        drawer_positions = [drawer.copy().apply_translation([step*tilt['drawer_stop_offset']/5, 0, 0])
+                            for step in range(-10, 11)]
+        for side in (-1, 1):
+            offset = [side*tilt['tilt_pivot_x'], tilt['tilt_pivot_y'], tilt['tilt_pivot_z']]
+            for angle in range(0, 91, 5):
+                deployed = foot.copy().apply_transform(trimesh.transformations.rotation_matrix(radians(angle), [1, 0, 0]))
+                deployed.apply_translation(offset)
+                for position, shifted_drawer in zip(range(-10, 11), drawer_positions):
+                    # Fold both feet while the closed side passes a hinge.
+                    if angle and abs(position) in (1, 9):
+                        continue
+                    overlap = trimesh.boolean.intersection([shifted_drawer, deployed], engine='manifold')
+                    assert overlap.is_empty or abs(overlap.volume) < .0001, (mode, side, angle, position)
+
+
+def verify_drawer_stop():
+    p = profile()
+    meshes = geometry(DEFAULTS, p, ('tilt_stand', 'phone_drawer', 'drawer_stop'))
+    stand, drawer, stop = (meshes[n] for n in ('tilt_stand', 'phone_drawer', 'drawer_stop'))
+    offset = tilt_parameters(p, DEFAULTS)['drawer_stop_offset']
+
+    def overlap(a, b):
+        common = trimesh.boolean.intersection([a, b], engine='manifold')
+        return 0 if common.is_empty else abs(common.volume)
+
+    def mounted(x):
+        return stop.copy().apply_translation([x, 16.1, -18.5])
+
+    for socket in (-1, 0, 1):
+        assert overlap(drawer, mounted(socket*offset)) < .001
+        assert overlap(drawer, mounted(socket*offset).apply_translation([0, 0, -.35])) > .1
+        for pin_position in np.linspace(-offset, offset, 5):
+            travel = pin_position-socket*offset
+            assert overlap(stand, drawer.copy().apply_translation([travel, 0, 0])) < .001
+            assert overlap(stand, mounted(pin_position)) < .001
+    for side in (-1, 1):
+        assert overlap(stand, mounted(side*(offset+.5))) > .1
+
+
+def verify_tilt_support_plane():
+    p = profile()
+    for mode in ('included', 'print_in_place'):
+        for drawer in ('included', 'omitted'):
+            options = DEFAULTS | {'tilt_feet': mode, 'phone_drawer': drawer}
+            meshes = geometry(options, p, ('tilt_stand', 'tilt_foot'))
+            tilt = tilt_parameters(p, options)
+            on_table = trimesh.transformations.rotation_matrix(radians(tilt['tilt_angle']), [1, 0, 0])
+            stand = meshes['tilt_stand'].copy().apply_transform(on_table)
+            floor = stand.bounds[0, 2]
+            bevel = stand.vertices[np.abs(stand.vertices[:, 2]-floor) < .005]
+            assert np.ptp(bevel[:, 0]) > p['body_w']/2 and np.ptp(bevel[:, 1]) > 1
+            for side in (-1, 1):
+                foot = meshes['tilt_foot'].copy()
+                foot.apply_transform(trimesh.transformations.rotation_matrix(radians(90), [1, 0, 0]))
+                foot.apply_translation([side*tilt['tilt_pivot_x'], tilt['tilt_pivot_y'], tilt['tilt_pivot_z']])
+                foot.apply_transform(on_table)
+                assert abs(foot.bounds[0, 2]-floor) < .005, (mode, drawer, side)
+
+
 def verify_assembly(style):
     p = profile()
     options = DEFAULTS | {'grille_style': style}
     if style == 'pip':
         options['slide'] = .35
-    meshes = geometry(options, p, PARTS + ('device', 'screen_glass'))
+    meshes = geometry(options, p, tuple(n for n in PARTS if n != 'drawer_stop') + ('device', 'screen_glass'))
     knob = meshes.pop('knob')
     folding_foot = meshes.pop('tilt_foot')
     tilt = tilt_parameters(p, options)
@@ -213,6 +280,9 @@ if __name__ == '__main__':
     if args.knobs:
         verify_knob_sweeps()
     if args.assembly:
+        verify_drawer_foot_clearance()
+        verify_drawer_stop()
+        verify_tilt_support_plane()
         for style in ('perforated', 'pip'):
             verify_assembly(style)
     for path in args.archives:

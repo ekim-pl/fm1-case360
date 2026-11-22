@@ -132,6 +132,7 @@ function controls(config) {
   showRelevant();
 }
 function syncView(){
+  $('drawerControls').hidden=sceneMode!=='drawer';
   for(const p of lids)$('show-'+p).checked=shown.has(p);
   for(const b of document.querySelectorAll('[data-view]')){
     const matches=sceneMode===b.dataset.view &&
@@ -216,11 +217,14 @@ function draw(){
   const exploded=sceneMode==='exploded';
   const tilted=sceneMode==='tilt'&&model.tilt_foot;
   const tilt=tilted?model.tilt_foot.tilt*Math.PI/180:0;
-  const travel=sceneMode==='drawer'||tilted||exploded?(model.phone_drawer?.travel??0):0;
+  const socketOffset=model.phone_drawer?.socketOffset??0;
+  const socket=Number($('drawerSocket').value);
+  const travel=sceneMode==='drawer'?socketOffset*Number($('drawerTravel').value)/100:exploded?socketOffset:0;
+  if(sceneMode==='drawer')$('drawerTravelValue').value=formatLength(travel,1,2)+' '+unit;
   gl.uniform2f(program.tilt,Math.cos(tilt),Math.sin(tilt));
-  const spread={phone_drawer:-79,tilt_foot:options.tilt_feet==='print_in_place'?-44:-60,tilt_stand:-44,tray:-18,grille:-27,grille_rotor:-27,frame:20,knob:31,knob_marker:31,bezel:36,transport_lid:72,keyboard_insert:42,port_cover:20};
+  const spread={phone_drawer:-79,drawer_stop:-97,tilt_foot:options.tilt_feet==='print_in_place'?-44:-60,tilt_stand:-44,tray:-18,grille:-27,grille_rotor:-27,frame:20,knob:31,knob_marker:31,bezel:36,transport_lid:72,keyboard_insert:42,port_cover:20};
   const center=(model.tray.bounds[1][1]+model.tray.bounds[0][1])/2;
-  const scale=Math.min(w/(travel?390:exploded?245:205),h/(exploded?235:164))*zoom;
+  const scale=Math.min(w/((exploded?245:205)+Math.abs(travel)),h/(exploded?235:164))*zoom;
   gl.uniform2f(program.scale,2*scale/w,2*scale/h);
   const knobAngle=Number($('knobAngle').value)*Math.PI/180;
   for(const [name,m] of Object.entries(model)){
@@ -243,7 +247,7 @@ function draw(){
     gl.vertexAttribPointer(program.point,4,gl.FLOAT,false,0,0);
     for(const shift of m.offsets){
       const fan=exploded?(name==='keyboard_insert'?-34:name==='transport_lid'?22:name==='port_cover'?34:0):0;
-      const drawerShift=name==='phone_drawer'?travel:0;
+      const drawerShift=name==='phone_drawer'?travel:name==='drawer_stop'?travel+socket*socketOffset:0;
       gl.uniform3f(program.offset,shift[0]+drawerShift-travel/2,shift[1]-center+fan,shift[2]-15+(exploded?(spread[name]??0)-13:0));
       gl.drawArrays(gl.TRIANGLES,0,m.faces.length*3);
     }
@@ -335,6 +339,15 @@ $('zoomOut').onclick=()=>{zoom=Math.max(.45,zoom/1.15);drawSoon();};
 $('zoomIn').onclick=()=>{zoom=Math.min(2.3,zoom*1.15);drawSoon();};
 new ResizeObserver(drawSoon).observe(canvas);
 $('download').onclick=download;
+$('drawerTravel').oninput=drawSoon;
+$('drawerSocket').onchange=()=>{
+  const socket=Number($('drawerSocket').value);
+  const slider=$('drawerTravel');
+  slider.min=-100*(1+socket);
+  slider.max=100*(1-socket);
+  slider.value=-200*socket;
+  drawSoon();
+};
 $('exportPrinter').onchange=syncExport;
 try{
   const cfg=await (await fetch('/defaults')).json();

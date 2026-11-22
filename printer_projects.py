@@ -17,8 +17,10 @@ MACHINES = {
     'generic-orca': ('orca', 'Custom', 'MyMarlin 0.4 nozzle', 250),
     'S1': ('orca', 'Anycubic', 'Anycubic Kobra S1 0.4 nozzle', 250),
     'U1-orca': ('orca', 'Snapmaker', 'Snapmaker U1 (0.4 nozzle)', 270),
+    'Artisan-orca': ('orca', 'Snapmaker', 'Snapmaker Artisan (0.4 nozzle)', 400),
     'S1-next': ('anycubic', 'Anycubic', 'Anycubic Kobra S1 0.4 nozzle', 250),
     'U1': ('snapmaker', 'Snapmaker', 'Snapmaker U1 (0.4 nozzle)', 270),
+    'Artisan': ('snapmaker', 'Snapmaker', 'Snapmaker Artisan (0.4 nozzle)', 400),
 }
 PROJECTS = {
     'Przymiarki': (('Fit samples', SAMPLES + ('bezel','keyboard_insert','grille','port_cover',*KNOB_SOCKETS)),),
@@ -26,7 +28,7 @@ PROJECTS = {
                 ('03 Lid and accessories', ('transport_lid','keyboard_insert','port_cover','bezel','grille')),
                 ('04 Detachable stand', ('tilt_stand',)),
                 ('05 Folding feet', ('tilt_foot','tilt_foot')),
-                ('06 Phone drawer', ('phone_drawer',)),
+                ('06 Phone drawer', ('phone_drawer','drawer_stop')),
                 *((f'Knobs {name.removeprefix("knob_")} mm', (name,)*8) for name in KNOB_SOCKETS)),
 }
 
@@ -81,6 +83,11 @@ def build_projects(printer, material, opts, p, destination, *, bundle=None, slic
     }[backend]
     process = {'generic-orca':'0.20mm Standard @MyMarlin',
                'U1-orca':'0.20 Standard @Snapmaker U1 (0.4 nozzle)'}.get(printer, f'0.20mm Standard @{machine}')
+    if printer in ('Artisan-orca', 'Artisan'):
+        process = f'0.20 Standard @{machine}'
+        filament_vendor = vendor
+        filament_name = (f'Snapmaker Dual {material}' if backend == 'orca'
+                         else f'Snapmaker {material} @Dual')
     files={'machine':(vendor,machine), 'process':(vendor,process),
            'filament':(filament_vendor,filament_name)}
     executable = slicer or backend_spec['executable']

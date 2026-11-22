@@ -23,7 +23,7 @@ import numpy as np
 import trimesh
 
 ROOT = Path(__file__).resolve().parent
-PARTS = ('tray','frame','keyboard_insert','transport_lid','bezel','grille','knob','port_cover','tilt_stand','tilt_foot','phone_drawer')
+PARTS = ('tray','frame','keyboard_insert','transport_lid','bezel','grille','knob','port_cover','tilt_stand','tilt_foot','phone_drawer','drawer_stop')
 KNOB_SOCKETS = {'knob_6.13': 'master', 'knob_6.17': 'encoder'}
 SAMPLES = ('front_tray_sample','front_frame_sample','rear_tray_sample','rear_frame_sample','tray_sample','frame_sample','rail_sample','port_sample','corner_sample','lid_sample','lid_rail_sample','speaker_sample')
 LIMITS = {
@@ -49,7 +49,7 @@ CHOICES = {
 DEFAULTS = {k:v[2] for k,v in LIMITS.items()}
 DEFAULTS.update({key: choices[0] for key, choices in CHOICES.items()})
 DEFAULTS['bezel_label'] = ''
-PALETTE = dict(zip(PARTS, ('#34444b','#516467','#84aba0','#6e9592','#edba6f','#597670','#e58e64','#6e9592','#34444b','#70b7a3','#4d9a8e')))
+PALETTE = dict(zip(PARTS, ('#34444b','#516467','#84aba0','#6e9592','#edba6f','#597670','#e58e64','#6e9592','#34444b','#70b7a3','#4d9a8e','#bb773f')))
 PALETTE['knob_marker'] = '#fdf2c6'
 LOCK = Lock()
 
@@ -70,7 +70,7 @@ def part_selection(names, options):
             continue
         if name == 'tilt_foot' and options.get('tilt_feet') == 'print_in_place':
             continue
-        if name == 'phone_drawer' and not has_drawer(options):
+        if name in ('phone_drawer', 'drawer_stop') and not has_drawer(options):
             continue
         yield name
 
@@ -165,16 +165,16 @@ def mesh(part, config, source_timestamp):
 
 
 def tilt_parameters(p, o):
-    y = p['body_d']-12
     drawer = has_drawer(o)
+    y = p['body_d']-(9 if drawer else 12)
     z = -9.9 if drawer else -8.4
     base = 20.8 if drawer else 12.8
-    toe = 31.5 if drawer else 25
+    toe = 36.5 if drawer else 25
     angle = math.degrees(math.atan2(toe-z-base, y+o['wall']+o['fit']))
     x = p['body_w']/2-22
-    drawer_left = -p['body_w']/2-o['wall']-o['fit']+2.8
+    socket_offset = p['body_w']/2 + o['wall'] + o['fit'] - 1.675 - 8.5
     return dict(tilt_pivot_x=x, tilt_pivot_y=y, tilt_pivot_z=z, tilt_toe=toe,
-                tilt_angle=angle, drawer_travel=x+4.8+2.3-drawer_left)
+                tilt_angle=angle, drawer_stop_offset=socket_offset)
 
 
 def geometry(o,p,names):
@@ -320,7 +320,7 @@ def package(o,colors,p,samples=False):
             markers[n] = (export_mesh('knob_marker',insert.copy().apply_translation(shift)), colors['knob_marker'])
     groups=[[n] for n in names] if samples else [['tray'],['frame'],['keyboard_insert','transport_lid','port_cover'],['bezel','grille',*KNOB_SOCKETS]]
     if not samples:
-        groups.extend([name] for name in ('tilt_stand','tilt_foot','phone_drawer') if name in names)
+        groups.extend([name] for name in ('tilt_stand','tilt_foot','phone_drawer','drawer_stop') if name in names)
         groups = [list(part_selection(group, o)) for group in groups]
     out=BytesIO()
     bom=io.StringIO()
@@ -366,9 +366,10 @@ def scene(o,p):
     foot_offsets = [[s*tilt['tilt_pivot_x'],tilt['tilt_pivot_y'],tilt['tilt_pivot_z']] for s in (-1,1)]
     return {n:{'vertices':m.vertices.round(4).tolist(),'faces':m.faces.tolist(),
                'offsets':[[x,y,z] for x,y in p['knobs']] if n in ('knob','knob_marker')
-               else foot_offsets if n=='tilt_foot' else [[0,0,0]],
+               else foot_offsets if n=='tilt_foot'
+               else [[0,16.1,-18.5]] if n=='drawer_stop' else [[0,0,0]],
                **({'tilt': tilt['tilt_angle']} if n=='tilt_foot' else {}),
-               **({'travel': tilt['drawer_travel']} if n=='phone_drawer' else {}),
+               **({'socketOffset': tilt['drawer_stop_offset']} if n=='phone_drawer' else {}),
                'bounds':m.bounds.round(4).tolist(),
                **({'pivot':p['speaker'][:2]} if n=='grille_rotor' else {})} for n,m in meshes.items()}
 
