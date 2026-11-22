@@ -174,10 +174,12 @@ collar and base share one continuous outer wall. Four
 friction ribs hold it in place. Pull the stand straight down to remove it.
 The same tray fits both stand versions and can also be used on its own.
 The stand adds 12.8 mm below the tray when the phone drawer is omitted.
-With the feet deployed, the beveled front edge rests on the same plane as
-both foot tips. The bevel follows the angle of each stand version.
-The **Tilted** view shows the instrument with both feet deployed, at about 13°
-on the stock profile. **Underside** shows the folded position. The complete
+With the feet deployed, the front bevel provides a bearing surface about
+6 mm deep on the same plane as both foot tips. The bevel follows the angle
+of each stand version.
+The **Tilted** view shows the instrument with both feet deployed. On the stock
+profile the angle is about 14° without a drawer and 16.5° with one.
+**Underside** shows the folded position. The complete
 print set includes two copies of the same foot. Choose **Omitted** for the
 original tray depth.
 
@@ -233,11 +235,14 @@ the speaker in its stowed position. Export includes the drawer on its own
 plate. Check the fit and the stability of the loaded drawer on a real print.
 
 Choose **Flat rear-sliding drawer** for an 88 × 91 mm shelf in the stock
-profile. It extends 55 mm under the rear ports, leaving 36 mm in the guides.
+profile. It extends 75 mm under the rear ports, leaving about 22.5 mm in the guides.
 Its two rails run inside the hinge mounts so the feet can stay deployed
 while the shelf moves. The rear pull recess opens from below, leaving the
-top flat. Insert the same quarter-turn `drawer_stop.stl` in the single
-socket from below. The **Phone drawer** view uses a rear-travel slider.
+top flat. Fit one quarter-turn `drawer_stop.stl` in the central socket as
+the travel stop. At full extension, fit a second copy in the offset socket
+from below. Its pin engages the stand to hold the shelf against sliding
+back on an incline. Remove that second stop before retracting the shelf.
+The **Phone drawer** view has a rear-travel slider and a full-extension lock.
 Check the cable clearance and the balance with a phone at full extension.
 
 ## Knobs and bezel

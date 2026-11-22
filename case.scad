@@ -19,9 +19,9 @@ display=[28.1, 28.1];
 keyboard=[0.1, 23.6, 149.8, 35.6];
 buttons=[[-58.9, 50.9, 25.1, 8.0, 1.6], [37.8, 58.5, 64.8, 22.8, 2.8]];
 speaker=[-57.9, 34.0, 27.5];
-port_x=-26.25;
-port_w=54.5;
-port_bottom=4.0;
+port_x=-26.75;
+port_w=53.5;
+port_bottom=5.0;
 key_h=1.4;
 button_h=1.4;
 port_plugs=[[-5.5, 9.4, 14, 13], [-18.2, 9.4, 12, 11], [-31.5, 9.4, 16, 12], [-45, 9.4, 18, 16]];
@@ -46,6 +46,7 @@ tilt_feet="included"; // [included,print_in_place,omitted]
 show_tilt=false;
 phone_drawer="included"; // [included:Side slide,rear:Rear slide,omitted:Without drawer]
 show_drawer=false;
+show_drawer_lock=false;
 drawer_stop_position=0; // [-1:Left,0:Center,1:Right]
 knob_wall=1.35;
 knob_extra=0.95;
@@ -193,7 +194,8 @@ tilt_pivot_y=body_d-(drawer_enabled?9:12);
 tilt_pivot_z=drawer_enabled?-9.9:-8.4;
 tilt_toe=drawer_enabled?36.5:25;
 tilt_pocket_front=tilt_pivot_y-tilt_toe-(drawer_enabled?1.1:4);
-tilt_angle=atan((tilt_toe-tilt_pivot_z-(drawer_enabled?drawer_base:tilt_base))/(tilt_pivot_y+wall+fit));
+tilt_contact_y=-wall-fit+4;
+tilt_angle=atan((tilt_toe-tilt_pivot_z-(drawer_enabled?drawer_base:tilt_base))/(tilt_pivot_y-tilt_contact_y));
 tilt_foot_w=9.6;
 tilt_pin_d=3.3;
 tilt_print_pin_r=1.35;
@@ -318,8 +320,12 @@ drawer_lip_y=drawer_front+drawer_lip_w/2;
 rear_drawer_depth=min(91,body_d-5.5);
 rear_drawer_front=drawer_rear-rear_drawer_depth;
 rear_drawer_width=min(88,2*(tilt_pivot_x-tilt_foot_w/2-tilt_axial_gap-4.5));
-rear_drawer_travel=min(55,rear_drawer_depth-30);
+// Keep 16 mm inside the drawer opening, plus the thickness of the stand's rear wall.
+rear_drawer_travel=rear_drawer_depth-16;
 rear_drawer_stop_y=rear_drawer_front+12;
+rear_drawer_lock_x=rear_drawer_width/2-12;
+// Keep the lock pocket behind the access for the hinge screws.
+rear_drawer_lock_y=body_d+.5;
 
 module drawer_channels(){
  start=-W/2-stand_outer-e;
@@ -395,6 +401,8 @@ module rear_drawer_channels(){
  // The same stop pin and end clearance, along the new slide axis.
  box(0,rear_drawer_stop_y+rear_drawer_travel/2,-tilt_base-e,
      drawer_stop_pin+2*slide,rear_drawer_travel+drawer_stop_pin,1.65);
+ translate([rear_drawer_lock_x,rear_drawer_lock_y,-tilt_base-e])
+  cylinder(d=drawer_stop_pin+2*slide,h=1.65,$fn=40);
  // Open the deeper skirt under the feet without cutting into the guide rails.
  foot_exit=tilt_pivot_y+7.5;
  for(s=[-1,1])
@@ -408,6 +416,7 @@ module phone_drawer(){
    rounded(rear_drawer_width,rear_drawer_depth,3,drawer_bottom,drawer_top-drawer_bottom,
            0,(rear_drawer_front+drawer_rear)/2);
    drawer_stop_socket(0,rear_drawer_stop_y);
+   drawer_stop_socket(rear_drawer_lock_x,rear_drawer_lock_y-rear_drawer_travel);
    // The pull recess opens downward and at the rear edge.
    rounded(24,8,3,drawer_bottom-e,1.4+e,0,drawer_rear-1);
   }
@@ -448,12 +457,11 @@ module tilt_stand(){
   if(tilt_pip && !drawer_enabled)for(s=[-1,1])
    box(s*tilt_pivot_x,tilt_pivot_y,-1.2-e,tilt_foot_w+2*tilt_axial_gap,4.6,.46+e);
   // At full deployment, the toe faces and the front bevel form one floor plane.
-  contact_y=-wall-fit;
-  front_y=contact_y-stand_outer-e;
+  front_y=-wall-fit-stand_outer-e;
   rotate([90,0,90])linear_extrude(W+2*stand_outer+2*e,center=true)
    polygon([[front_y,-depth-e],
-            [front_y,-depth+(contact_y-front_y)*tan(tilt_angle)],
-            [contact_y,-depth],[contact_y,-depth-e]]);
+            [front_y,-depth+(tilt_contact_y-front_y)*tan(tilt_angle)],
+            [tilt_contact_y,-depth],[tilt_contact_y,-depth-e]]);
   speaker_access(-depth-e,depth+2*e);
  }
 }
@@ -919,6 +927,8 @@ else if(part=="assembly"){color("DimGray")tray();color("SlateGray")frame();color
    color("#4d9a8e")phone_drawer();
    color("#bb773f")translate(drawer_rear_slide?[0,rear_drawer_stop_y,drawer_bottom]:
                              [drawer_stop_position*drawer_stop_offset,drawer_stop_y,drawer_bottom])drawer_stop();
+   if(drawer_rear_slide && show_drawer && show_drawer_lock)
+    color("#bb773f")translate([rear_drawer_lock_x,rear_drawer_lock_y-rear_drawer_travel,drawer_bottom])drawer_stop();
   }
  }
  if(tilt_feet!="omitted")for(s=[-1,1])color("#70b7a3")

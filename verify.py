@@ -70,15 +70,23 @@ def verify_rear_drawer():
         tilt = tilt_parameters(p, options)
         assert np.allclose(drawer.extents, (88, 91, 3.2), atol=.005)
         assert drawer.bounds[1, 0] < tilt['tilt_pivot_x']-foot.extents[0]/2
-        stop = stop.copy().apply_translation([0, 16, -18.5])
-        for travel in np.linspace(0, 55, 12):
-            for part in (drawer, stop):
+        travel_limit = 75
+        travel_stop = stop.copy().apply_translation([0, 16, -18.5])
+        for travel in np.linspace(0, travel_limit, 16):
+            for part in (drawer, travel_stop):
                 moved = part.copy().apply_translation([0, travel, 0])
                 common = trimesh.boolean.intersection([stand, moved], engine='manifold')
                 assert common.is_empty or abs(common.volume) < .001, (mode, travel)
-        for travel in (-.5, 55.5):
-            moved = stop.copy().apply_translation([0, travel, 0])
+        for travel in (-.5, travel_limit+.5):
+            moved = travel_stop.copy().apply_translation([0, travel, 0])
             assert trimesh.boolean.intersection([stand, moved], engine='manifold').volume > .1
+        lock = stop.copy().apply_translation([32, 97, -18.5])
+        extended = drawer.copy().apply_translation([0, travel_limit, 0])
+        for part in (extended, stand):
+            common = trimesh.boolean.intersection([part, lock], engine='manifold')
+            assert common.is_empty or abs(common.volume) < .001
+        lock.apply_translation([0, -.8, 0])
+        assert trimesh.boolean.intersection([stand, lock], engine='manifold').volume > .1
         housing = max(stand.split(), key=lambda mesh: mesh.volume)
         skirt_bounds = trimesh.creation.box([p['body_w']+20, p['body_d']+20, 8])
         skirt_bounds.apply_translation([0, p['body_d']/2, -16.8])
@@ -103,7 +111,7 @@ def verify_tilt_support_plane():
             stand = meshes['tilt_stand'].copy().apply_transform(on_table)
             floor = stand.bounds[0, 2]
             bevel = stand.vertices[np.abs(stand.vertices[:, 2]-floor) < .005]
-            assert np.ptp(bevel[:, 0]) > p['body_w']/2 and np.ptp(bevel[:, 1]) > 1
+            assert np.ptp(bevel[:, 0]) > p['body_w']/2 and np.ptp(bevel[:, 1]) > 6
             for side in (-1, 1):
                 foot = meshes['tilt_foot'].copy()
                 foot.apply_transform(trimesh.transformations.rotation_matrix(radians(90), [1, 0, 0]))

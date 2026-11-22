@@ -72,6 +72,9 @@ def build_projects(printer, material, opts, p, destination, *, bundle=None, slic
                 for key, plates in projects.items()}
     projects = {key: [(name, items) for name, items in plates if items]
                 for key, plates in projects.items()}
+    if opts.get('phone_drawer') == 'rear':
+        projects = {key: [(name, (*items, 'drawer_stop') if 'drawer_stop' in items else items)
+                          for name, items in plates] for key, plates in projects.items()}
     backend, vendor, machine, bed = MACHINES[printer]
     backend_spec=configuration()['backends'][backend]
     system_profiles=Path(backend_spec['config']).expanduser()/'system'

@@ -9,6 +9,7 @@
 <div id="drawerControls" hidden>
 <div id="drawerSocketControl"><label class="row"><span data-i18n="Stop socket">Stop socket</span><select id="drawerSocket"><option value="-1" data-i18n="Left · full travel right">Left · full travel right</option><option value="0" selected data-i18n="Center · travel both ways">Center · travel both ways</option><option value="1" data-i18n="Right · full travel left">Right · full travel left</option></select></label></div>
 <label class="row"><span data-i18n="Drawer travel">Drawer travel</span><input id="drawerTravel" type="range" min="-100" max="100" value="100"><output id="drawerTravelValue" for="drawerTravel">0 mm</output></label>
+<div id="drawerLockControl" hidden><label class="row"><span data-i18n="Lock at full extension">Lock at full extension</span><input id="drawerLock" type="checkbox"></label></div>
 </div>
 <div class="measure"><div><small data-i18n="Play mode">Play mode</small><strong id="openDim">…</strong></div><div><small data-i18n="With lids">With lids</small><strong id="closedDim">…</strong></div></div>
 <p id="status" role="status" data-i18n="Loading model…">Loading model…</p><p id="warnings"></p>

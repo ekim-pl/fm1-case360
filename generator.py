@@ -170,7 +170,8 @@ def tilt_parameters(p, o):
     z = -9.9 if drawer else -8.4
     base = 20.8 if drawer else 12.8
     toe = 36.5 if drawer else 25
-    angle = math.degrees(math.atan2(toe-z-base, y+o['wall']+o['fit']))
+    contact_y = -o['wall']-o['fit']+4
+    angle = math.degrees(math.atan2(toe-z-base, y-contact_y))
     x = p['body_w']/2-22
     socket_offset = p['body_w']/2 + o['wall'] + o['fit'] - 1.675 - 8.5
     return dict(tilt_pivot_x=x, tilt_pivot_y=y, tilt_pivot_z=z, tilt_toe=toe,
@@ -330,7 +331,7 @@ def package(o,colors,p,samples=False):
         for i,group in enumerate(groups,1):
             items=[]
             for n in group:
-                count=len(p['knobs']) if n in KNOB_SOCKETS and not samples else 2 if n=='tilt_foot' else 1
+                count=len(p['knobs']) if n in KNOB_SOCKETS and not samples else 2 if n=='tilt_foot' or (n=='drawer_stop' and o['phone_drawer']=='rear') else 1
                 color=colors.get('knob' if n in KNOB_SOCKETS else n,colors['frame'] if n.startswith(('frame','rail')) else colors['tray'])
                 label=export_name(n,p)
                 items.append((label,poses[n],color,count))
@@ -367,13 +368,18 @@ def scene(o,p):
     rear_depth = min(91, p['body_d']-5.5)
     rear_drawer = o['phone_drawer'] == 'rear'
     stop_y = p['body_d']-1.5-rear_depth+12 if rear_drawer else 16.1
-    drawer_motion = {'rearTravel': min(55, rear_depth-30)} if rear_drawer else {'socketOffset': tilt['drawer_stop_offset']}
+    rear_travel = rear_depth-16
+    axial_gap = max(.4, o['slide']) if o['tilt_feet'] == 'print_in_place' else o['slide']
+    rear_width = min(88, 2*(tilt['tilt_pivot_x']-4.8-axial_gap-4.5))
+    lock_offset = [rear_width/2-12, p['body_d']+.5-rear_travel, -18.5]
+    drawer_motion = {'rearTravel': rear_travel} if rear_drawer else {'socketOffset': tilt['drawer_stop_offset']}
     return {n:{'vertices':m.vertices.round(4).tolist(),'faces':m.faces.tolist(),
                'offsets':[[x,y,z] for x,y in p['knobs']] if n in ('knob','knob_marker')
                else foot_offsets if n=='tilt_foot'
                else [[0,stop_y,-18.5]] if n=='drawer_stop' else [[0,0,0]],
                **({'tilt': tilt['tilt_angle']} if n=='tilt_foot' else {}),
                **(drawer_motion if n=='phone_drawer' else {}),
+               **({'lockOffset': lock_offset} if n=='drawer_stop' and rear_drawer else {}),
                'bounds':m.bounds.round(4).tolist(),
                **({'pivot':p['speaker'][:2]} if n=='grille_rotor' else {})} for n,m in meshes.items()}
 

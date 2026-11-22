@@ -74,6 +74,7 @@ function showRelevant(){
   show('phone_drawer',feetEnabled);
   document.querySelector('[data-view="drawer"]').hidden=!drawerEnabled;
   $('drawerSocketControl').hidden=rearDrawer;
+  $('drawerLockControl').hidden=!rearDrawer;
   if($('drawerTravel').dataset.axis!==(rearDrawer?'rear':'side'))syncDrawerTravel();
   if(!drawerEnabled&&sceneMode==='drawer')preset('play');
   show('bezel_label',options.bezel_badge==='engraved');
@@ -226,6 +227,7 @@ function draw(){
   const tilt=tilted?model.tilt_foot.tilt*Math.PI/180:0;
   const socketOffset=model.phone_drawer?.socketOffset??0;
   const rearTravel=model.phone_drawer?.rearTravel??0;
+  const drawerLocked=sceneMode==='drawer'&&rearTravel>0&&$('drawerLock').checked;
   const socket=Number($('drawerSocket').value);
   const travelFactor=sceneMode==='drawer'?Number($('drawerTravel').value)/100:exploded?1:0;
   const travel=socketOffset*travelFactor;
@@ -255,7 +257,8 @@ function draw(){
     }
     gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);
     gl.vertexAttribPointer(program.point,4,gl.FLOAT,false,0,0);
-    for(const shift of m.offsets){
+    const offsets=name==='drawer_stop'&&drawerLocked?[...m.offsets,m.lockOffset]:m.offsets;
+    for(const shift of offsets){
       const fan=exploded?(name==='keyboard_insert'?-34:name==='transport_lid'?22:name==='port_cover'?34:0):0;
       const drawerShift=name==='phone_drawer'?travel:name==='drawer_stop'?travel+socket*socketOffset:0;
       const drawerShiftY=name==='phone_drawer'||name==='drawer_stop'?travelY:0;
@@ -355,6 +358,8 @@ function syncDrawerTravel(){
   const socket=Number($('drawerSocket').value);
   const slider=$('drawerTravel');
   const rear=options.phone_drawer==='rear';
+  $('drawerLock').checked=false;
+  slider.disabled=false;
   slider.dataset.axis=rear?'rear':'side';
   slider.min=rear?0:-100*(1+socket);
   slider.max=rear?100:100*(1-socket);
@@ -362,6 +367,12 @@ function syncDrawerTravel(){
   drawSoon();
 }
 $('drawerSocket').onchange=syncDrawerTravel;
+$('drawerLock').onchange=()=>{
+  const slider=$('drawerTravel');
+  slider.disabled=$('drawerLock').checked;
+  if(slider.disabled)slider.value=slider.max;
+  drawSoon();
+};
 $('exportPrinter').onchange=syncExport;
 try{
   const cfg=await (await fetch('/defaults')).json();
