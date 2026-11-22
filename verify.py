@@ -61,10 +61,41 @@ def verify_drawer_stop():
         assert overlap(stand, mounted(side*(offset+.5))) > .1
 
 
+def verify_rear_drawer():
+    p = profile()
+    for mode in ('included', 'print_in_place'):
+        options = DEFAULTS | {'phone_drawer': 'rear', 'tilt_feet': mode}
+        meshes = geometry(options, p, ('tilt_stand', 'phone_drawer', 'drawer_stop', 'tilt_foot'))
+        drawer, stand, stop, foot = (meshes[n] for n in ('phone_drawer', 'tilt_stand', 'drawer_stop', 'tilt_foot'))
+        tilt = tilt_parameters(p, options)
+        assert np.allclose(drawer.extents, (88, 91, 3.2), atol=.005)
+        assert drawer.bounds[1, 0] < tilt['tilt_pivot_x']-foot.extents[0]/2
+        stop = stop.copy().apply_translation([0, 16, -18.5])
+        for travel in np.linspace(0, 55, 12):
+            for part in (drawer, stop):
+                moved = part.copy().apply_translation([0, travel, 0])
+                common = trimesh.boolean.intersection([stand, moved], engine='manifold')
+                assert common.is_empty or abs(common.volume) < .001, (mode, travel)
+        for travel in (-.5, 55.5):
+            moved = stop.copy().apply_translation([0, travel, 0])
+            assert trimesh.boolean.intersection([stand, moved], engine='manifold').volume > .1
+        housing = max(stand.split(), key=lambda mesh: mesh.volume)
+        skirt_bounds = trimesh.creation.box([p['body_w']+20, p['body_d']+20, 8])
+        skirt_bounds.apply_translation([0, p['body_d']/2, -16.8])
+        skirt = trimesh.boolean.intersection([housing, skirt_bounds], engine='manifold')
+        for side in (-1, 1):
+            offset = [side*tilt['tilt_pivot_x'], tilt['tilt_pivot_y'], tilt['tilt_pivot_z']]
+            for angle in range(0, 91, 5):
+                rotated = foot.copy().apply_transform(trimesh.transformations.rotation_matrix(radians(angle), [1, 0, 0]))
+                rotated.apply_translation(offset)
+                common = trimesh.boolean.intersection([skirt, rotated], engine='manifold')
+                assert common.is_empty or abs(common.volume) < .001, (mode, side, angle)
+
+
 def verify_tilt_support_plane():
     p = profile()
     for mode in ('included', 'print_in_place'):
-        for drawer in ('included', 'omitted'):
+        for drawer in ('included', 'rear', 'omitted'):
             options = DEFAULTS | {'tilt_feet': mode, 'phone_drawer': drawer}
             meshes = geometry(options, p, ('tilt_stand', 'tilt_foot'))
             tilt = tilt_parameters(p, options)
@@ -282,6 +313,7 @@ if __name__ == '__main__':
     if args.assembly:
         verify_drawer_foot_clearance()
         verify_drawer_stop()
+        verify_rear_drawer()
         verify_tilt_support_plane()
         for style in ('perforated', 'pip'):
             verify_assembly(style)

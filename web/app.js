@@ -32,7 +32,7 @@ function addRow(parent, title, control) {
   row.className='row';control.setAttribute('aria-label',t(title));row.append(t(title),control);$(parent).append(row);
 }
 const choiceLabels={
-  phone_drawer:['Retractable phone drawer',{included:'With drawer',omitted:'Without drawer'}],
+  phone_drawer:['Retractable phone drawer',{included:'Side-sliding drawer',rear:'Flat rear-sliding drawer',omitted:'Without drawer'}],
   tilt_feet:['Folding feet',{included:'With feet',print_in_place:'Print-in-place feet',omitted:'Without feet'}],
   keyboard_cover:['Keyboard cover',{included:'Included',omitted:'Omitted'}],
   knob_pattern:['Knob texture',{fluted:'Fluted',diagonal:'Diagonal',knurled:'Knurled',smooth:'Smooth'}],
@@ -69,9 +69,12 @@ function showRelevant(){
   const feetEnabled=options.tilt_feet!=='omitted';
   document.querySelector('[data-view="tilt"]').hidden=!feetEnabled;
   if(!feetEnabled&&sceneMode==='tilt')preset('play');
-  const drawerEnabled=feetEnabled&&options.phone_drawer==='included';
+  const drawerEnabled=feetEnabled&&options.phone_drawer!=='omitted';
+  const rearDrawer=options.phone_drawer==='rear';
   show('phone_drawer',feetEnabled);
   document.querySelector('[data-view="drawer"]').hidden=!drawerEnabled;
+  $('drawerSocketControl').hidden=rearDrawer;
+  if($('drawerTravel').dataset.axis!==(rearDrawer?'rear':'side'))syncDrawerTravel();
   if(!drawerEnabled&&sceneMode==='drawer')preset('play');
   show('bezel_label',options.bezel_badge==='engraved');
   show('knob_texture_angle',options.knob_pattern==='diagonal');
@@ -100,7 +103,11 @@ function controls(config) {
     const select=document.createElement('select');
     for(const [value,name] of Object.entries(names))select.add(new Option(t(name),value));
     select.value=options[key];inputs.options[key]=select;
-    select.onchange=()=>{options[key]=select.value;showRelevant();regenerate();};
+    select.onchange=()=>{
+      options[key]=select.value;showRelevant();
+      if(key==='phone_drawer'&&sceneMode==='drawer')preset('drawer');
+      regenerate();
+    };
     addRow('finishes',label,select);
   }
   const badgeLabel=document.createElement('input');
@@ -146,8 +153,8 @@ function preset(mode){
     lids.filter(p=>p!=='keyboard_insert'||options.keyboard_cover==='included').forEach(p=>shown.add(p));
   if(mode==='rear')shown.delete('port_cover');
   if(mode==='keyboard')shown.add('keyboard_insert');
-  const tiltYaw = options.phone_drawer==='included' ? .32 : 1.25;
-  yaw=mode==='drawer'?.18:mode==='tilt'?tiltYaw:mode==='rear'?3.05:.4;
+  const tiltYaw = options.phone_drawer!=='omitted' ? .32 : 1.25;
+  yaw=mode==='drawer'?(options.phone_drawer==='rear'?2.55:.18):mode==='tilt'?tiltYaw:mode==='rear'?3.05:.4;
   pitch=mode==='drawer'?.55:mode==='tilt'?.22:mode==='bottom'?-1.22:mode==='rear'?.25:mode==='exploded'?.48:.75;
   syncView();draw();
 }
@@ -218,13 +225,16 @@ function draw(){
   const tilted=sceneMode==='tilt'&&model.tilt_foot;
   const tilt=tilted?model.tilt_foot.tilt*Math.PI/180:0;
   const socketOffset=model.phone_drawer?.socketOffset??0;
+  const rearTravel=model.phone_drawer?.rearTravel??0;
   const socket=Number($('drawerSocket').value);
-  const travel=sceneMode==='drawer'?socketOffset*Number($('drawerTravel').value)/100:exploded?socketOffset:0;
-  if(sceneMode==='drawer')$('drawerTravelValue').value=formatLength(travel,1,2)+' '+unit;
+  const travelFactor=sceneMode==='drawer'?Number($('drawerTravel').value)/100:exploded?1:0;
+  const travel=socketOffset*travelFactor;
+  const travelY=rearTravel*travelFactor;
+  if(sceneMode==='drawer')$('drawerTravelValue').value=formatLength(travelY||travel,1,2)+' '+unit;
   gl.uniform2f(program.tilt,Math.cos(tilt),Math.sin(tilt));
   const spread={phone_drawer:-79,drawer_stop:-97,tilt_foot:options.tilt_feet==='print_in_place'?-44:-60,tilt_stand:-44,tray:-18,grille:-27,grille_rotor:-27,frame:20,knob:31,knob_marker:31,bezel:36,transport_lid:72,keyboard_insert:42,port_cover:20};
   const center=(model.tray.bounds[1][1]+model.tray.bounds[0][1])/2;
-  const scale=Math.min(w/((exploded?245:205)+Math.abs(travel)),h/(exploded?235:164))*zoom;
+  const scale=Math.min(w/((exploded?245:205)+Math.abs(travel)+Math.abs(travelY)),h/((exploded?235:164)+Math.abs(travelY)))*zoom;
   gl.uniform2f(program.scale,2*scale/w,2*scale/h);
   const knobAngle=Number($('knobAngle').value)*Math.PI/180;
   for(const [name,m] of Object.entries(model)){
@@ -248,7 +258,8 @@ function draw(){
     for(const shift of m.offsets){
       const fan=exploded?(name==='keyboard_insert'?-34:name==='transport_lid'?22:name==='port_cover'?34:0):0;
       const drawerShift=name==='phone_drawer'?travel:name==='drawer_stop'?travel+socket*socketOffset:0;
-      gl.uniform3f(program.offset,shift[0]+drawerShift-travel/2,shift[1]-center+fan,shift[2]-15+(exploded?(spread[name]??0)-13:0));
+      const drawerShiftY=name==='phone_drawer'||name==='drawer_stop'?travelY:0;
+      gl.uniform3f(program.offset,shift[0]+drawerShift-travel/2,shift[1]+drawerShiftY-travelY/2-center+fan,shift[2]-15+(exploded?(spread[name]??0)-13:0));
       gl.drawArrays(gl.TRIANGLES,0,m.faces.length*3);
     }
   }
@@ -340,14 +351,17 @@ $('zoomIn').onclick=()=>{zoom=Math.min(2.3,zoom*1.15);drawSoon();};
 new ResizeObserver(drawSoon).observe(canvas);
 $('download').onclick=download;
 $('drawerTravel').oninput=drawSoon;
-$('drawerSocket').onchange=()=>{
+function syncDrawerTravel(){
   const socket=Number($('drawerSocket').value);
   const slider=$('drawerTravel');
-  slider.min=-100*(1+socket);
-  slider.max=100*(1-socket);
-  slider.value=-200*socket;
+  const rear=options.phone_drawer==='rear';
+  slider.dataset.axis=rear?'rear':'side';
+  slider.min=rear?0:-100*(1+socket);
+  slider.max=rear?100:100*(1-socket);
+  slider.value=rear||socket===0?100:-200*socket;
   drawSoon();
-};
+}
+$('drawerSocket').onchange=syncDrawerTravel;
 $('exportPrinter').onchange=syncExport;
 try{
   const cfg=await (await fetch('/defaults')).json();

@@ -35,7 +35,7 @@ LIMITS = {
     'bezel_corner': (4, 9, 5.7), 'bezel_press': (.05, .3, .1),
 }
 CHOICES = {
-    'phone_drawer': ('included', 'omitted'),
+    'phone_drawer': ('included', 'rear', 'omitted'),
     'tilt_feet': ('included', 'print_in_place', 'omitted'),
     'keyboard_cover': ('included', 'omitted'),
     'knob_pattern': ('fluted', 'diagonal', 'knurled', 'smooth'),
@@ -59,7 +59,7 @@ def has_marker(options):
 
 
 def has_drawer(options):
-    return options.get('tilt_feet') in ('included', 'print_in_place') and options.get('phone_drawer') == 'included'
+    return options.get('tilt_feet') in ('included', 'print_in_place') and options.get('phone_drawer') in ('included', 'rear')
 
 
 def part_selection(names, options):
@@ -364,12 +364,16 @@ def scene(o,p):
         meshes['grille_rotor']=rotor
     tilt = tilt_parameters(p, o)
     foot_offsets = [[s*tilt['tilt_pivot_x'],tilt['tilt_pivot_y'],tilt['tilt_pivot_z']] for s in (-1,1)]
+    rear_depth = min(91, p['body_d']-5.5)
+    rear_drawer = o['phone_drawer'] == 'rear'
+    stop_y = p['body_d']-1.5-rear_depth+12 if rear_drawer else 16.1
+    drawer_motion = {'rearTravel': min(55, rear_depth-30)} if rear_drawer else {'socketOffset': tilt['drawer_stop_offset']}
     return {n:{'vertices':m.vertices.round(4).tolist(),'faces':m.faces.tolist(),
                'offsets':[[x,y,z] for x,y in p['knobs']] if n in ('knob','knob_marker')
                else foot_offsets if n=='tilt_foot'
-               else [[0,16.1,-18.5]] if n=='drawer_stop' else [[0,0,0]],
+               else [[0,stop_y,-18.5]] if n=='drawer_stop' else [[0,0,0]],
                **({'tilt': tilt['tilt_angle']} if n=='tilt_foot' else {}),
-               **({'socketOffset': tilt['drawer_stop_offset']} if n=='phone_drawer' else {}),
+               **(drawer_motion if n=='phone_drawer' else {}),
                'bounds':m.bounds.round(4).tolist(),
                **({'pivot':p['speaker'][:2]} if n=='grille_rotor' else {})} for n,m in meshes.items()}
 

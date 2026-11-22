@@ -44,7 +44,7 @@ show_panel=false;
 show_ports=false;
 tilt_feet="included"; // [included,print_in_place,omitted]
 show_tilt=false;
-phone_drawer="included"; // [included,omitted]
+phone_drawer="included"; // [included:Side slide,rear:Rear slide,omitted:Without drawer]
 show_drawer=false;
 drawer_stop_position=0; // [-1:Left,0:Center,1:Right]
 knob_wall=1.35;
@@ -183,7 +183,8 @@ module sockets(){
  box(s*(W/2-.975),y,deck-4.1,.35+2*e,7,2.0);
 }}
 tilt_pip=tilt_feet=="print_in_place";
-drawer_enabled=tilt_feet!="omitted" && phone_drawer=="included";
+drawer_enabled=tilt_feet!="omitted" && phone_drawer!="omitted";
+drawer_rear_slide=phone_drawer=="rear";
 tilt_base=12.8;
 drawer_base=20.8;
 tilt_pivot_x=body_w/2-22;
@@ -314,6 +315,11 @@ drawer_stop_y=drawer_front+9;
 drawer_stop_pin=4;
 drawer_lip_w=3.2;
 drawer_lip_y=drawer_front+drawer_lip_w/2;
+rear_drawer_depth=min(91,body_d-5.5);
+rear_drawer_front=drawer_rear-rear_drawer_depth;
+rear_drawer_width=min(88,2*(tilt_pivot_x-tilt_foot_w/2-tilt_axial_gap-4.5));
+rear_drawer_travel=min(55,rear_drawer_depth-30);
+rear_drawer_stop_y=rear_drawer_front+12;
 
 module drawer_channels(){
  start=-W/2-stand_outer-e;
@@ -330,8 +336,8 @@ module drawer_channels(){
      drawer_stop_pin+2*slide,1.65);
 }
 
-module drawer_stop_socket(x){
- translate([x,drawer_stop_y,drawer_bottom]){
+module drawer_stop_socket(x,y){
+ translate([x,y,drawer_bottom]){
   translate([0,0,-e])cylinder(d=drawer_stop_pin+2*slide,h=3.2+2*e,$fn=40);
   box(0,0,-e,3+2*slide,7+2*slide,3.2+2*e);
   translate([0,0,1.8])cylinder(d=8.1,h=1.4+e,$fn=48);
@@ -349,7 +355,7 @@ module drawer_stop(){
  }
 }
 
-module phone_drawer(){
+module side_phone_drawer(){
  assert(drawer_depth>62 && drawer_stop_offset>10,
         "FM-1 profile too small for the phone drawer");
  difference(){
@@ -361,7 +367,7 @@ module phone_drawer(){
     box(drawer_x,drawer_lip_y,drawer_top-e,drawer_width,drawer_lip_w,4.8+e);
    }
   }
-  for(s=[-1,0,1])drawer_stop_socket(s*drawer_stop_offset);
+  for(s=[-1,0,1])drawer_stop_socket(s*drawer_stop_offset,drawer_stop_y);
   // Center the opening to leave matching side webs. Give its rounded
   // corners room to clear the feet when the drawer is stowed.
   foot_clearance=tilt_axial_gap+slide;
@@ -375,6 +381,37 @@ module phone_drawer(){
     translate([speaker[0]+dx,speaker[1]+dy,drawer_bottom-e])
      cylinder(d=4.2,h=drawer_top-drawer_bottom+2*e);
  }
+}
+
+module rear_drawer_channels(){
+ assert(rear_drawer_width>=45 && rear_drawer_travel>=15,
+        "FM-1 profile too small for the rear phone drawer");
+ start=rear_drawer_front-slide;
+ end=body_d+wall+fit+stand_outer+e;
+ box(0,(start+end)/2,drawer_bottom-slide,rear_drawer_width+2*slide,end-start,
+     -tilt_base-drawer_bottom+slide+e);
+ box(0,(start+end)/2,-drawer_base-e,rear_drawer_width-6,end-start,
+     drawer_bottom+drawer_base+2*e);
+ // The same stop pin and end clearance, along the new slide axis.
+ box(0,rear_drawer_stop_y+rear_drawer_travel/2,-tilt_base-e,
+     drawer_stop_pin+2*slide,rear_drawer_travel+drawer_stop_pin,1.65);
+ // Open the deeper skirt under the feet without cutting into the guide rails.
+ foot_exit=tilt_pivot_y+7.5;
+ for(s=[-1,1])
+  box(s*tilt_pivot_x,(tilt_pocket_front+foot_exit)/2,-drawer_base-e,
+      tilt_foot_w+2*tilt_axial_gap,foot_exit-tilt_pocket_front,drawer_base-tilt_base+2*e);
+}
+
+module phone_drawer(){
+ if(drawer_rear_slide)
+  difference(){
+   rounded(rear_drawer_width,rear_drawer_depth,3,drawer_bottom,drawer_top-drawer_bottom,
+           0,(rear_drawer_front+drawer_rear)/2);
+   drawer_stop_socket(0,rear_drawer_stop_y);
+   // The pull recess opens downward and at the rear edge.
+   rounded(24,8,3,drawer_bottom-e,1.4+e,0,drawer_rear-1);
+  }
+ else side_phone_drawer();
 }
 
 module stand_rim(){
@@ -405,7 +442,8 @@ module tilt_stand(){
    tilt_base_shell();
    if(drawer_enabled)stand_outline(-drawer_base,drawer_base-tilt_base+e);
   }
-  if(drawer_enabled)drawer_channels();
+  if(drawer_enabled)
+   if(drawer_rear_slide)rear_drawer_channels();else drawer_channels();
   // The heel of the short foot swings into the underside of the collar floor.
   if(tilt_pip && !drawer_enabled)for(s=[-1,1])
    box(s*tilt_pivot_x,tilt_pivot_y,-1.2-e,tilt_foot_w+2*tilt_axial_gap,4.6,.46+e);
@@ -877,9 +915,10 @@ else if(part=="assembly"){color("DimGray")tray();color("SlateGray")frame();color
  if(tilt_feet!="omitted")color("#34444b")tilt_stand();
  if(drawer_enabled){
   travel=show_drawer?(drawer_stop_position==1?-2:1-drawer_stop_position)*drawer_stop_offset:0;
-  translate([travel,0,0]){
+  translate(drawer_rear_slide?[0,show_drawer?rear_drawer_travel:0,0]:[travel,0,0]){
    color("#4d9a8e")phone_drawer();
-   color("#bb773f")translate([drawer_stop_position*drawer_stop_offset,drawer_stop_y,drawer_bottom])drawer_stop();
+   color("#bb773f")translate(drawer_rear_slide?[0,rear_drawer_stop_y,drawer_bottom]:
+                             [drawer_stop_position*drawer_stop_offset,drawer_stop_y,drawer_bottom])drawer_stop();
   }
  }
  if(tilt_feet!="omitted")for(s=[-1,1])color("#70b7a3")

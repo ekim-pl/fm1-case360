@@ -232,6 +232,14 @@ Remove support material from the drawer channels before assembly. The drawer has
 the speaker in its stowed position. Export includes the drawer on its own
 plate. Check the fit and the stability of the loaded drawer on a real print.
 
+Choose **Flat rear-sliding drawer** for an 88 × 91 mm shelf in the stock
+profile. It extends 55 mm under the rear ports, leaving 36 mm in the guides.
+Its two rails run inside the hinge mounts so the feet can stay deployed
+while the shelf moves. The rear pull recess opens from below, leaving the
+top flat. Insert the same quarter-turn `drawer_stop.stl` in the single
+socket from below. The **Phone drawer** view uses a rear-travel slider.
+Check the cable clearance and the balance with a phone at full extension.
+
 ## Knobs and bezel
 
 - Choose a basic or pedal-style knob, or one of six profiles based on the references: metal cap, slotted grip, chicken-head pointer, amplifier skirt, fine-knurled barrel and graduated dial. Use **Two-tone top disc** for a contrasting cap or **Radial indicator line** for a colored pointer. The graduated dial has engraved scale ticks.
