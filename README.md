@@ -174,8 +174,12 @@ on the stock profile. **Underside** shows the folded position. The complete
 print set includes two copies of the same foot. Choose **Omitted** for the
 original tray depth.
 
-Use one M3 × 22 mm bolt and a locknut per foot as the pivot. Tighten the
-locknut just enough to take up sideways play while still allowing rotation.
+Use one M3 × 22 mm socket-head screw and a locknut per foot as the pivot.
+With the phone drawer removed, place the foot between its mounts and align the
+three holes. Feed the screw through the underside access slot from the center
+of the tray toward the side. Fit the locknut from underneath and use a short
+hex key to hold the screw. Tighten just enough to take up sideways play while
+still allowing rotation, then install the phone drawer if included.
 The printed spring clicks into either position. When the foot is deployed,
 its heel transfers the load into a fixed stop in the tray. Lift the back of
 the case before folding the feet. Use removable supports in the pockets, clear
@@ -215,15 +219,15 @@ is set by the factory control.
 
 ## Covers, keyboard insert and speaker grille
 
-The transport lid has a continuous skirt and seating ribs that bear along
-the edges of the fixed faceplate, including supports along the front and rear. Gently flex the sides outward near the catches
-and lift. Use `lid_sample.stl` and `lid_rail_sample.stl` to test the catches.
-A transverse rib beneath the one-piece lid rests on the faceplate between
-the keyboard and the controls. Lift the lid to access the ports.
+The transport lid has a continuous skirt and supports that bear on the front
+and rear edges of the fixed faceplate. Use `lid_sample.stl` and
+`lid_rail_sample.stl` to check the fit of the skirt.
+A transverse rib spans the lid from wall to wall and rests on the faceplate
+between the keyboard and the controls. Lift the lid to access the ports.
 
-The keyboard insert uses four tapered pins and two long tapered rails that
-seat in blind recesses in the faceplate. Two tapered contact sections per rail
-press against the groove walls. The front notch provides fingernail
+The keyboard insert uses four tapered pins with up to 2.65 mm diameter in
+3 mm blind holes. Two long tapered rails enter the keyboard opening with
+0.25 mm clearance from each adjacent straight edge. The front notch provides fingernail
 access. The insert can stay installed under the transport lid. Select **Omitted**
 under **Keyboard cover** to export a faceplate with a plain rim around the
 keyboard opening and skip the insert in the preview and print packages.
@@ -235,6 +239,11 @@ keyboard opening and skip the insert in the preview and print packages.
 | Mesh | Regular grid with square openings. |
 | Perforated | Round openings. This is the default. |
 | Print-in-place shutter | Experimental variant with a deeper tray seat. The ring and rotating disc print together. Turning the disc 180° restricts the perforations. |
+
+The open, solid, mesh and perforated covers share a three-tab bayonet.
+Print the matching `speaker_sample.stl` and `grille.stl` from the samples package
+to test the fit before printing the tray. The outer face of the grille lies
+on the build plate. Inspect the tab overhangs in your slicer.
 
 Start by printing the shutter insert alone. A guide clearance of 0.35 mm is
 one starting point. Free the disc before installing it in the FM‑1. Keep
@@ -321,16 +330,19 @@ before printing.
    the body. Try the rear-port sample with your actual cables and check access
    to the power switch. Test the faceplate and lid latches on the matching
    coupons before installing the instrument.
-2. Insert the speaker grille into its seat from inside the tray. The flange
-   holds it in place. If it rattles, try two thin spring shims above the
-   flange. Keep the openings clear. Four adhesive rubber feet about 2 mm high
-   can maintain a gap under the tray.
-3. Place the FM‑1 in the tray and snap the fixed faceplate down on all four sides. Four clips along the front and four along the rear engage outward into the solid sections of the tray wall. Use the matching tray and faceplate revision. The front and rear tray/frame samples let you test these clips separately.
+2. For a bayonet cover, open the phone drawer if fitted, align the three
+   tabs with the slots and insert the cover from underneath. Turn it clockwise
+   by 90° to the stops. The two recessed grips accept a small flat tool if the
+   feet make the cover hard to reach. Turn it back to the entry slots to remove
+   it. For the print-in-place shutter, insert the ring from inside the tray so
+   its flange is captured by the FM‑1. Four adhesive rubber feet about 2 mm
+   high can maintain a gap under the tray.
+3. Place the FM‑1 in the tray and snap the fixed faceplate down on all four sides. Seven clips along the keyboard edge, six along the rear (two left and four right of the ports), and five on each short side engage the matching pockets in the tray walls. Use the matching tray and faceplate revision. The tray/frame samples let you test each clip style separately.
    Press the screen bezel in from above until its flange rests on the faceplate.
 4. Fit the knob samples with light pressure. Check knob rotation, button
-   travel and screen visibility. Press the keyboard insert into its four
-   sockets, then clip the transport lid around the faceplate. Pull gently
-   outward near the catches to release the lid. See **Exploded** for the assembly order.
+   travel and screen visibility. Lower the keyboard insert into the opening
+   with its four pins aligned, then lower the transport lid over the faceplate. Lift the lid
+   straight up to remove it. See **Exploded** for the assembly order.
 
 ## Measure your FM-1
 

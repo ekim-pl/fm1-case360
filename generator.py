@@ -227,7 +227,7 @@ def print_pose(name,m,o):
         m.apply_transform(trimesh.transformations.rotation_matrix(math.pi/2,[0,1,0]))
     elif name=='port_cover':
         m.apply_transform(trimesh.transformations.rotation_matrix(-math.pi/2,[1,0,0]))
-    elif name.startswith('transport_lid') or name in ('keyboard_insert', 'lid_sample') or (name=='grille' and o['grille_style']!='pip'):
+    elif name.startswith('transport_lid') or name in ('keyboard_insert', 'lid_sample'):
         m.apply_transform(trimesh.transformations.rotation_matrix(math.pi,[1,0,0]))
     m.apply_translation(-m.bounds[0])
     return export_mesh(name,m)

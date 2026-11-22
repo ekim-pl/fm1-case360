@@ -38,16 +38,24 @@ def verify_assembly(style):
     # Probe each outward tooth and the exterior skin in front of its pocket.
     deck = body_z + p['body_h'] + .25
     wall, fit = options['wall'], options['fit']
-    sites = [(x, -fit-wall, 1) for x in (-60, -20, 20, 60)]
-    rear_left = min(-65.5, p['port_x'] - p['port_w']/2 - 6)
-    sites += [(x, p['body_d']+fit+wall, -1) for x in (rear_left, 23, 43, 63)]
-    for x, y, inward in sites:
-        probe = trimesh.creation.box([.12, .12, .12])
-        probe.apply_translation([x, y + inward*wall*.16, deck - 3.15])
-        assert trimesh.boolean.intersection([probe, meshes['frame']], engine='manifold').volume > .0016
-        assert trimesh.boolean.intersection([probe, meshes['tray']], engine='manifold').volume < .0001
-        probe.apply_translation([0, inward*(.09-wall*.16), 0])
-        assert trimesh.boolean.intersection([probe, meshes['tray']], engine='manifold').volume > .0016
+    sites = [(x, -fit-wall, 1) for x in range(-60, 61, 20)]
+    straight_end = p['body_w']/2 - p['corner']
+    spans = [(-straight_end, p['port_x'] - p['port_w']/2, 2),
+             (p['port_x'] + p['port_w']/2, straight_end, 4)]
+    for start, end, count in spans:
+        sites.extend((start + (i+.5)*(end-start)/count, p['body_d']+fit+wall, -1)
+                     for i in range(count))
+    probes = [([x, y + inward*wall*.16, deck - 3.15], [x, y + inward*.09, deck - 3.15])
+              for x, y, inward in sites]
+    half_width = p['body_w']/2 + fit + wall
+    probes += [([s*(half_width - 1.08), y, deck - 3.15], [s*(half_width - .09), y, deck - 3.15])
+               for s in (-1, 1) for y in (14, 30, 46.5, 63, 79)]
+    for tooth_point, skin_point in probes:
+        tooth = trimesh.creation.box([.12, .12, .12]).apply_translation(tooth_point)
+        skin = trimesh.creation.box([.12, .12, .12]).apply_translation(skin_point)
+        assert trimesh.boolean.intersection([tooth, meshes['frame']], engine='manifold').volume > .0016, tooth_point
+        assert trimesh.boolean.intersection([tooth, meshes['tray']], engine='manifold').volume < .0001, tooth_point
+        assert trimesh.boolean.intersection([skin, meshes['tray']], engine='manifold').volume > .0016, skin_point
 
     for (left, a), (right, b) in combinations(meshes.items(), 2):
         if left == 'device' and right.startswith('knob-'):
@@ -63,12 +71,6 @@ def verify_assembly(style):
             for edge, contact in zip(np.repeat(edges, 2), contacts):
                 assert contact.volume > .004
                 assert np.max(abs(contact.bounds[:, 0] - edge)) < .13
-        elif (left, right) == ('frame', 'keyboard_insert'):
-            contacts = sorted(overlap.split(), key=lambda m: m.extents[0])
-            assert len(contacts) == 12
-            assert all(.005 < c.volume < .03 and c.extents[0] < 3.2 for c in contacts[:4])
-            assert all(.09 < c.volume < .18 and 12 < c.extents[0] < 14
-                       and .25 < c.extents[2] < .4 for c in contacts[4:])
         else:
             assert overlap.volume < .02, (style, left, right, overlap.volume)
 
@@ -98,6 +100,22 @@ def verify_assembly(style):
                 [ring, rotor.copy().apply_transform(turn)], engine='manifold')
             assert overlap.volume < .001, (style, angle, overlap.volume)
         assert rotor.extents[0] > 2 * (p['speaker'][2] / 2 - 3.55 - .82 + options['slide'] + .18)
+    else:
+        grille = meshes['grille']
+
+        def bayonet_overlap(angle, drop=0):
+            turn = trimesh.transformations.rotation_matrix(
+                np.deg2rad(angle - 90), [0, 0, 1], [*p['speaker'][:2], 0])
+            moved = grille.copy().apply_transform(turn).apply_translation([0, 0, -drop])
+            return trimesh.boolean.intersection([tray, moved], engine='manifold').volume
+
+        access_depth = 22 if 'phone_drawer' in meshes else 14
+        for drop in np.arange(0, access_depth + .5, .5):
+            assert bayonet_overlap(0, drop) < .02, (style, 'bayonet insertion', drop)
+        for angle in range(0, 91, 5):
+            assert bayonet_overlap(angle) < .02, (style, 'bayonet turn', angle)
+        assert bayonet_overlap(90, 1) > 2, (style, 'bayonet retention')
+        assert bayonet_overlap(95) > .5, (style, 'bayonet stop')
     print(f'{style}: złożenie i cztery rezerwy wtyków OK')
 
 
