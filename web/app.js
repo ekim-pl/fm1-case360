@@ -33,7 +33,7 @@ function addRow(parent, title, control) {
 }
 const choiceLabels={
   phone_drawer:['Retractable phone drawer',{included:'With drawer',omitted:'Without drawer'}],
-  tilt_feet:['Folding feet',{included:'With feet',omitted:'Without feet'}],
+  tilt_feet:['Folding feet',{included:'With feet',print_in_place:'Print-in-place feet',omitted:'Without feet'}],
   keyboard_cover:['Keyboard cover',{included:'Included',omitted:'Omitted'}],
   knob_pattern:['Knob texture',{fluted:'Fluted',diagonal:'Diagonal',knurled:'Knurled',smooth:'Smooth'}],
   knob_shape:['Knob shape',{cylinder:'Cylinder',tapered:'Tapered',mushroom:'Mushroom',pedal:'Pedal style · skirted',pointer:'Pedal style · pointer',metal_cap:'Metal-cap profile',slotted:'Slotted grip',chicken:'Chicken-head pointer',amp_skirt:'Amplifier skirt',knurled_barrel:'Fine-knurled barrel',graduated:'Graduated dial',mw_fine_knurl:'Fine Knurl',mw_hex_nut:'Hex Nut',mw_mini_chicken_head:'Mini Chicken Head',mw_6_flute_synth:'6-Flute Synth',mw_tapered_turret:'Tapered Turret',mw_two_tier_step:'Two-Tier Step',mw_8_point_star:'8-Point Star',mw_12_tooth_cog:'12-Tooth Cog',mw_asymmetric_d_cut:'Asymmetric D-Cut',mw_octa_faceted_crown:'Octa-Faceted Crown'}],
@@ -44,6 +44,16 @@ const choiceLabels={
   grille_style:['Speaker cover',{perforated:'Round perforations',mesh:'Square mesh',closed:'Solid',bezel:'Open bezel',pip:'Print-in-place shutter (test)'}]
 };
 const inputs = {options:{}, colors:{}};
+const angleFields = new Set(['knob_texture_angle','knurl_angle']);
+let unit = 'mm';
+const inches = 25.4;
+const displayLength = mm => unit==='in' ? Number((mm/inches).toFixed(8)) : mm;
+const readLength = value => unit==='in' ? Number((value*inches).toFixed(6)) : value;
+
+function formatLength(value, mmDigits, inchDigits) {
+  const digits=unit==='in'?inchDigits:mmDigits;
+  return displayLength(value).toLocaleString(language,{maximumFractionDigits:digits});
+}
 
 function showRelevant(){
   const show=(key,yes,kind='options')=>{const input=inputs[kind][key];if(input)input.closest('.row').hidden=!yes;};
@@ -56,7 +66,7 @@ function showRelevant(){
     if(sceneMode==='keyboard')preset('play');
     else syncView();
   }
-  const feetEnabled=options.tilt_feet==='included';
+  const feetEnabled=options.tilt_feet!=='omitted';
   document.querySelector('[data-view="tilt"]').hidden=!feetEnabled;
   if(!feetEnabled&&sceneMode==='tilt')preset('play');
   const drawerEnabled=feetEnabled&&options.phone_drawer==='included';
@@ -106,12 +116,18 @@ function controls(config) {
   addRow('finishes','Badge label (up to 6 characters)',badgeLabel);
   for(const [key,[min,max]] of Object.entries(config.limits)){
     const input=document.createElement('input');
-    Object.assign(input,{type:'number',step:'.01',min,max,value:options[key],required:true});
+    const isAngle=angleFields.has(key);
+    Object.assign(input,{type:'number',step:'any',min,max,value:options[key],required:true});
     inputs.options[key]=input;
-    input.onchange=()=>{if(!input.reportValidity()){input.value=options[key];return;}
-      options[key]=Number(input.value);regenerate();};
-    const isAngle=key==='knob_texture_angle'||key==='knurl_angle';
-    addRow(isAngle?'finishes':'parameters',isAngle?t('Texture angle')+' [°]':t(fields[key])+' [mm]',input);
+    input.onchange=()=>{
+      if(!input.reportValidity()){
+        input.value=isAngle?options[key]:displayLength(options[key]);
+        return;
+      }
+      options[key]=isAngle?input.valueAsNumber:readLength(input.valueAsNumber);
+      regenerate();
+    };
+    addRow(isAngle?'finishes':'parameters',isAngle?t('Texture angle')+' [°]':fields[key],input);
   }
   showRelevant();
 }
@@ -202,7 +218,7 @@ function draw(){
   const tilt=tilted?model.tilt_foot.tilt*Math.PI/180:0;
   const travel=sceneMode==='drawer'||tilted||exploded?(model.phone_drawer?.travel??0):0;
   gl.uniform2f(program.tilt,Math.cos(tilt),Math.sin(tilt));
-  const spread={phone_drawer:-41,tilt_foot:-34,tray:-18,grille:-31,grille_rotor:-31,frame:20,knob:31,knob_marker:31,bezel:36,transport_lid:72,keyboard_insert:42,port_cover:20};
+  const spread={phone_drawer:-79,tilt_foot:options.tilt_feet==='print_in_place'?-44:-60,tilt_stand:-44,tray:-18,grille:-27,grille_rotor:-27,frame:20,knob:31,knob_marker:31,bezel:36,transport_lid:72,keyboard_insert:42,port_cover:20};
   const center=(model.tray.bounds[1][1]+model.tray.bounds[0][1])/2;
   const scale=Math.min(w/(travel?390:exploded?245:205),h/(exploded?235:164))*zoom;
   gl.uniform2f(program.scale,2*scale/w,2*scale/h);
@@ -252,7 +268,7 @@ function dimensions(names){
 function measure(){
   const open=dimensions(Object.keys(model).filter(n=>!lids.includes(n)));
   const closed=dimensions(Object.keys(model));
-  const format=dims=>dims.map(v=>v.toLocaleString(language,{minimumFractionDigits:1,maximumFractionDigits:1})).join(' × ');
+  const format=dims=>dims.map(v=>formatLength(v,1,3)).join(' × ')+' '+unit;
   $('openDim').textContent=format(open);$('closedDim').textContent=format(closed);
   $('warnings').textContent=t(options.grille_style==='closed'
     ?'The solid insert covers the speaker outlet.'
@@ -272,7 +288,7 @@ function exportOptions(){
 function syncExport(){
   const universal=$('exportPrinter').value==='universal';
   $('exportMaterialRow').hidden=universal;
-  $('exportHint').textContent=t(universal?'3MF, STL, palette and settings':'Single-filament 3MF project · ready to slice')+' · '+profile.master_bore_d+' / '+profile.encoder_bore_d+' mm';
+  $('exportHint').textContent=t(universal?'3MF, STL, palette and settings':'Single-filament 3MF project · ready to slice')+' · '+formatLength(profile.master_bore_d,3,4)+' / '+formatLength(profile.encoder_bore_d,3,4)+' '+unit;
 }
 function regenerate(){
   version++;queued=true;buttons(false);status('Rebuilding geometry…');
@@ -330,6 +346,8 @@ try{
   for(const [key,id] of Object.entries({printer:'exportPrinter',material:'exportMaterial',bundle:'exportBundle'})){
     if(previous.export?.[key])$(id).value=previous.export[key];
   }
+  unit=sessionStorage.getItem('fm1-length-unit')==='in'?'in':'mm';
+  $('unit').value=unit;
   syncExport();
   $('language').value=language;
   $('language').onchange=e=>{
@@ -338,13 +356,39 @@ try{
   };
   const boreKeys=['master_bore_d','encoder_bore_d'];
   function showMeasurements(values){
-    for(const key of boreKeys)$(key).value=values[key]??cfg.profile[key];
+    for(const key of boreKeys){
+      const input=$(key);
+      input.value=displayLength(values[key]??cfg.profile[key]);
+      input.min=displayLength(.01);
+      const label=input.labels[0].firstElementChild;
+      label.textContent=t(label.dataset.i18n).replace('[mm]',`[${unit}]`);
+    }
   }
+  function syncLengthFields(){
+    for(const [key,[min,max]] of Object.entries(cfg.limits)){
+      if(angleFields.has(key))continue;
+      const input=inputs.options[key];
+      Object.assign(input,{min:displayLength(min),max:displayLength(max),value:displayLength(options[key])});
+      const label=`${t(fields[key])} [${unit}]`;
+      input.labels[0].firstChild.textContent=label;
+      input.setAttribute('aria-label',label);
+    }
+    let draft=profile;
+    try{draft=JSON.parse($('profile').value)??profile;}catch{}
+    showMeasurements(draft);
+    syncExport();
+    if(model)measure();
+  }
+  $('unit').onchange=()=>{
+    unit=$('unit').value;
+    sessionStorage.setItem('fm1-length-unit',unit);
+    syncLengthFields();
+  };
   for(const key of boreKeys)$(key).oninput=()=>{
     if(!$(key).validity.valid)return;
     try{
       const draft=JSON.parse($('profile').value);
-      draft[key]=$(key).valueAsNumber;
+      draft[key]=readLength($(key).valueAsNumber);
       $('profile').value=JSON.stringify(draft,null,2);
     }catch{status('Check the syntax of the FM-1 profile JSON.');}
   };
@@ -379,12 +423,11 @@ try{
         for(const [key,input] of Object.entries(inputs[kind]))input.value=values[key];
       }
       $('profile').value=JSON.stringify(profile,null,2);
-  showMeasurements(profile);
-      syncExport();showRelevant();regenerate();
+      syncLengthFields();showRelevant();regenerate();
     }catch{status('Choose a valid wariant.json file.');}
     finally{e.target.value='';}
   };
-  controls(cfg);document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>preset(b.dataset.view));
+  controls(cfg);syncLengthFields();document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>preset(b.dataset.view));
   const drawerView=new URL(location.href).searchParams.get('view')==='drawer'
     && !document.querySelector('[data-view="drawer"]').hidden;
   preset(drawerView?'drawer':'play');regenerate();

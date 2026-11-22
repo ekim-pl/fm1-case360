@@ -23,7 +23,7 @@ import numpy as np
 import trimesh
 
 ROOT = Path(__file__).resolve().parent
-PARTS = ('tray','frame','keyboard_insert','transport_lid','bezel','grille','knob','port_cover','tilt_foot','phone_drawer')
+PARTS = ('tray','frame','keyboard_insert','transport_lid','bezel','grille','knob','port_cover','tilt_stand','tilt_foot','phone_drawer')
 KNOB_SOCKETS = {'knob_6.13': 'master', 'knob_6.17': 'encoder'}
 SAMPLES = ('front_tray_sample','front_frame_sample','rear_tray_sample','rear_frame_sample','tray_sample','frame_sample','rail_sample','port_sample','corner_sample','lid_sample','lid_rail_sample','speaker_sample')
 LIMITS = {
@@ -36,7 +36,7 @@ LIMITS = {
 }
 CHOICES = {
     'phone_drawer': ('included', 'omitted'),
-    'tilt_feet': ('included', 'omitted'),
+    'tilt_feet': ('included', 'print_in_place', 'omitted'),
     'keyboard_cover': ('included', 'omitted'),
     'knob_pattern': ('fluted', 'diagonal', 'knurled', 'smooth'),
     'bezel_shape': ('rounded', 'cloud', 'bubble'),
@@ -49,7 +49,7 @@ CHOICES = {
 DEFAULTS = {k:v[2] for k,v in LIMITS.items()}
 DEFAULTS.update({key: choices[0] for key, choices in CHOICES.items()})
 DEFAULTS['bezel_label'] = ''
-PALETTE = dict(zip(PARTS, ('#34444b','#516467','#84aba0','#6e9592','#edba6f','#597670','#e58e64','#6e9592','#70b7a3','#4d9a8e')))
+PALETTE = dict(zip(PARTS, ('#34444b','#516467','#84aba0','#6e9592','#edba6f','#597670','#e58e64','#6e9592','#34444b','#70b7a3','#4d9a8e')))
 PALETTE['knob_marker'] = '#fdf2c6'
 LOCK = Lock()
 
@@ -59,14 +59,16 @@ def has_marker(options):
 
 
 def has_drawer(options):
-    return options.get('tilt_feet') == 'included' and options.get('phone_drawer') == 'included'
+    return options.get('tilt_feet') in ('included', 'print_in_place') and options.get('phone_drawer') == 'included'
 
 
 def part_selection(names, options):
     for name in names:
         if name == 'keyboard_insert' and options.get('keyboard_cover') == 'omitted':
             continue
-        if name == 'tilt_foot' and options.get('tilt_feet') == 'omitted':
+        if name in ('tilt_stand', 'tilt_foot') and options.get('tilt_feet') == 'omitted':
+            continue
+        if name == 'tilt_foot' and options.get('tilt_feet') == 'print_in_place':
             continue
         if name == 'phone_drawer' and not has_drawer(options):
             continue
@@ -150,6 +152,8 @@ def mesh(part, config, source_timestamp):
         raise ValueError(f'OpenSCAD ({part}): '+stderr[-900:])
     m = trimesh.load_mesh(BytesIO(run.stdout), file_type='stl')
     expected_bodies = len(params['port_plugs']) if part=='port_visual' else 2 if part == 'grille' and params.get('grille_style') == 'pip' else 1
+    if part == 'tilt_stand' and params.get('tilt_feet') == 'print_in_place':
+        expected_bodies = 3
     if part=='knob_marker' and params['knob_mark']=='top_dots':
         expected_bodies = 3
     if not m.is_volume:
@@ -189,7 +193,7 @@ def geometry(o,p,names):
         if name != 'bezel':
             for key in ('bezel_shape','bezel_badge','bezel_label','bezel_corner'):
                 params.pop(key)
-        if name in ('tray','tilt_foot','phone_drawer') or 'tray_sample' in name or name in ('speaker_sample','corner_sample','port_sample'):
+        if name in ('tilt_stand','tilt_foot','phone_drawer'):
             params.update(tilt_parameters(p, o))
         return mesh(name,json.dumps(params,sort_keys=True),(ROOT/'case.scad').stat().st_mtime_ns)
     with ThreadPoolExecutor(max_workers=3) as pool:
@@ -316,7 +320,7 @@ def package(o,colors,p,samples=False):
             markers[n] = (export_mesh('knob_marker',insert.copy().apply_translation(shift)), colors['knob_marker'])
     groups=[[n] for n in names] if samples else [['tray'],['frame'],['keyboard_insert','transport_lid','port_cover'],['bezel','grille',*KNOB_SOCKETS]]
     if not samples:
-        groups.extend([name] for name in ('tilt_foot','phone_drawer') if name in names)
+        groups.extend([name] for name in ('tilt_stand','tilt_foot','phone_drawer') if name in names)
         groups = [list(part_selection(group, o)) for group in groups]
     out=BytesIO()
     bom=io.StringIO()
@@ -348,7 +352,11 @@ def package(o,colors,p,samples=False):
 
 def scene(o,p):
     names = tuple(part_selection(PARTS, o))+('device','screen_glass','port_visual')
+    if o['tilt_feet'] == 'print_in_place':
+        names += ('tilt_foot',)
     meshes=geometry(o,p,names + (('knob_marker',) if has_marker(o) else ()))
+    if o['tilt_feet'] == 'print_in_place':
+        meshes['tilt_stand'] = max(meshes['tilt_stand'].split(), key=lambda m: m.volume)
     z=max(4.35 if o['grille_style']=='pip' else 2.55,p['foot_h']+.9)+p['body_h']
     if o['grille_style']=='pip':
         housing, rotor = sorted(meshes['grille'].split(),key=lambda m:m.volume,reverse=True)
