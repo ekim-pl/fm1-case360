@@ -31,9 +31,9 @@ def verify_assembly(style):
     for i, (x, y) in enumerate(p['knobs']):
         meshes[f'knob-{i}'] = knob.copy().apply_translation([x, y, body_z + p['body_h']])
     if 'phone_drawer' in meshes:
-        for point in ([0,40,1], [0,8.6,-19.4]):
+        for name, point in (('tray', [0,40,1]), ('tilt_stand', [0,8.6,-19.4])):
             probe = trimesh.creation.box([.12, .12, .12]).apply_translation(point)
-            remaining = trimesh.boolean.intersection([probe, meshes['tray']], engine='manifold')
+            remaining = trimesh.boolean.intersection([probe, meshes[name]], engine='manifold')
             assert remaining.volume > .0016, point
     # Probe each outward tooth and the exterior skin in front of its pocket.
     deck = body_z + p['body_h'] + .25
@@ -63,7 +63,15 @@ def verify_assembly(style):
         if np.any(np.minimum(a.bounds[1], b.bounds[1]) - np.maximum(a.bounds[0], b.bounds[0]) < .0001):
             continue
         overlap = trimesh.boolean.intersection([a, b], engine='manifold')
-        if (left, right) == ('tray', 'port_cover'):
+        if (left, right) == ('tray', 'tilt_stand'):
+            # The four side ribs are the only intentional press-fit contacts.
+            contacts = overlap.split()
+            assert len(contacts) == 4, (style, left, right, len(contacts))
+            for contact in contacts:
+                assert contact.volume > .1
+                assert np.max(abs(abs(contact.bounds[:, 0]) - half_width)) < .09
+                assert np.all((contact.bounds[:, 2] > 1) & (contact.bounds[:, 2] < 3.7))
+        elif (left, right) == ('tray', 'port_cover'):
             # Two friction bumps per side press into the bay walls.
             edges = [p['port_x'] - p['port_w']/2, p['port_x'] + p['port_w']/2]
             contacts = sorted(overlap.split(), key=lambda m: m.bounds[0, 0])
@@ -75,6 +83,8 @@ def verify_assembly(style):
             assert overlap.volume < .02, (style, left, right, overlap.volume)
 
     tray, cover = meshes['tray'], meshes['port_cover']
+    released = meshes['tilt_stand'].copy().apply_translation([0, 0, -4])
+    assert trimesh.boolean.intersection([tray, released], engine='manifold').volume < .01
     assert abs(tray.bounds[1, 1] - cover.bounds[1, 1]) < .001
     for travel in (.8, 2, 5):
         moved = cover.copy().apply_translation([0, travel, 0])
@@ -109,7 +119,7 @@ def verify_assembly(style):
             moved = grille.copy().apply_transform(turn).apply_translation([0, 0, -drop])
             return trimesh.boolean.intersection([tray, moved], engine='manifold').volume
 
-        access_depth = 22 if 'phone_drawer' in meshes else 14
+        access_depth = 6
         for drop in np.arange(0, access_depth + .5, .5):
             assert bayonet_overlap(0, drop) < .02, (style, 'bayonet insertion', drop)
         for angle in range(0, 91, 5):
@@ -151,6 +161,8 @@ def verify_zip(path):
             if name.endswith('.stl'):
                 m = trimesh.load_mesh(BytesIO(package.read(name)), file_type='stl')
                 expected = 2 if name.endswith('/grille.stl') and options['grille_style']=='pip' else 1
+                if name.endswith('/tilt_stand.stl') and options.get('tilt_feet') == 'print_in_place':
+                    expected = 3
                 marker_part = name.startswith('STL/knob') and name.endswith('_marker.stl')
                 if marker_part and options.get('knob_mark') == 'top_dots':
                     expected = 3

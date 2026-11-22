@@ -24,8 +24,9 @@ PROJECTS = {
     'Przymiarki': (('Fit samples', SAMPLES + ('bezel','keyboard_insert','grille','port_cover',*KNOB_SOCKETS)),),
     'Komplet': (('01 Tray', ('tray',)), ('02 Faceplate', ('frame',)),
                 ('03 Lid and accessories', ('transport_lid','keyboard_insert','port_cover','bezel','grille')),
-                ('04 Folding feet', ('tilt_foot','tilt_foot')),
-                ('05 Phone drawer', ('phone_drawer',)),
+                ('04 Detachable stand', ('tilt_stand',)),
+                ('05 Folding feet', ('tilt_foot','tilt_foot')),
+                ('06 Phone drawer', ('phone_drawer',)),
                 *((f'Knobs {name.removeprefix("knob_")} mm', (name,)*8) for name in KNOB_SOCKETS)),
 }
 

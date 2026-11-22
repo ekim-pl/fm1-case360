@@ -167,28 +167,49 @@ open the URL shown in the terminal.
 
 ### Folding feet
 
-The **Folding feet** option adds two recessed rear feet in a 12.8 mm base
-when the phone drawer is omitted.
+The **Folding feet** option exports a detachable `tilt_stand.stl` and two
+recessed rear feet. Lower the assembled case into the stand's 6 mm collar
+from above, as when fitting the transport lid to the opposite side. The
+collar and base share one continuous outer wall. Four
+friction ribs hold it in place. Pull the stand straight down to remove it.
+The same tray fits both stand versions and can also be used on its own.
+The stand adds 12.8 mm below the tray when the phone drawer is omitted.
 The **Tilted** view shows the instrument with both feet deployed, at about 13°
 on the stock profile. **Underside** shows the folded position. The complete
 print set includes two copies of the same foot. Choose **Omitted** for the
 original tray depth.
 
-Use one M3 × 22 mm socket-head screw and a locknut per foot as the pivot.
+For the **With feet** option, use one M3 × 22 mm socket-head screw and a
+locknut per foot as the pivot.
 With the phone drawer removed, place the foot between its mounts and align the
 three holes. Feed the screw through the underside access slot from the center
-of the tray toward the side. Fit the locknut from underneath and use a short
+of the stand toward the side. Fit the locknut from underneath and use a short
 hex key to hold the screw. Tighten just enough to take up sideways play while
 still allowing rotation, then install the phone drawer if included.
 The printed spring clicks into either position. When the foot is deployed,
-its heel transfers the load into a fixed stop in the tray. Lift the back of
+its heel transfers the load into a fixed stop in the stand. Lift the back of
 the case before folding the feet. Use removable supports in the pockets, clear
 the spring slots and the 3.3 mm pivot holes, and check the snap and stability
 on the print before use.
 
+### Print-in-place feet
+
+Choose **Print-in-place feet** to export the stand with both folding feet
+captured on printed axles. The single `tilt_stand.stl` contains three separate
+solids placed in their folded positions. Keep their relative positions when
+slicing. This option works with either stand height. The phone drawer, if
+selected, is printed separately.
+
+The stand prints bottom-down. In the slicer, add removable supports beneath
+the suspended feet and check that the supports stay clear of both axle bores
+and detent gaps. The nominal radial and side clearances at each hinge are
+0.40 mm. After printing, remove the supports and gently work each foot free
+before loading the stand. Check the printed hinge and the deployed stop on
+an unloaded prototype first.
+
 ### Phone drawer
 
-The **Phone drawer** option adds 8 mm below the folding-foot base. In the
+The **Phone drawer** option adds 8 mm to the detachable stand. In the
 stock profile, the drawer travels about 147 mm to the right to clear the
 sweep of both feet. A 4.8 mm lip along the keyboard side stops the phone from
 sliding toward the lower edge when the case is tilted. Open the drawer fully
@@ -330,7 +351,7 @@ before printing.
    the body. Try the rear-port sample with your actual cables and check access
    to the power switch. Test the faceplate and lid latches on the matching
    coupons before installing the instrument.
-2. For a bayonet cover, open the phone drawer if fitted, align the three
+2. For a bayonet cover, remove the detachable stand if fitted, align the three
    tabs with the slots and insert the cover from underneath. Turn it clockwise
    by 90° to the stops. The two recessed grips accept a small flat tool if the
    feet make the cover hard to reach. Turn it back to the entry slots to remove
