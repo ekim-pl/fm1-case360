@@ -331,6 +331,52 @@ The stock envelope and component positions come from the photo-calibrated
 profile. Direct mount dimensions, overhang performance and fit on real hardware
 require a physical test.
 
+## Image mapping on the transport lid
+
+In the configurator, choose **Snapmaker U1 · Snapmaker Orca** and pick an
+image your browser can open (up to 20 MB). The package type switches to
+**FullSpectrum lid artwork** and the 3D preview switches to **Transport** and shows
+the image on the lid. Rotate the model to inspect it, then download the ZIP.
+The configurator centers the
+image on the flat exterior, preserves its proportions, and fills transparent
+areas with the configured lid color. Extract the ZIP and keep the OBJ, MTL,
+and PNG together. Open the OBJ in
+[Snapmaker Orca FullSpectrum](https://github.com/ratdoux/OrcaSlicer-FullSpectrum/releases)
+and import its material texture as an image map. Select the U1 profile and
+assign the actual filaments in the slicer. Review the first-layer toolpaths
+before saving a FullSpectrum 3MF project.
+
+### Manual placement in FullSpectrum
+
+Use the separate `transport_lid.stl` from the full export. With default
+dimensions the lid is 171.2 × 106.2 mm overall, with a 1.8 mm roof. The flat
+face is smaller because of the rounded perimeter. The export places the
+outer face against the build plate.
+
+1. Import the lid at 100% scale into a
+   [Snapmaker Orca FullSpectrum build with Image Projection](https://github.com/ratdoux/OrcaSlicer-FullSpectrum/releases).
+   Select the actual printer, nozzle and filaments.
+2. Load a PNG or JPEG in **Image Projection** and select the outer face.
+   If it is hidden by the plate, flip the lid for placement, then restore
+   its flat outer face to the plate before slicing. Use a graphic with
+   readable text or an asymmetric mark to check orientation from outside.
+   Keep the image within the flat center and preserve its aspect ratio.
+3. Start with a few solid colors and the **Normal Mix** mode. Slice and
+   check the first layer from the outside. Verify that the image appears
+   in the actual toolpaths, follows the intended orientation and leaves
+   the rounded perimeter and inner ribs clear. Save the result as a
+   FullSpectrum project 3MF to retain the editable image map.
+
+Image Projection is experimental. A colored model preview alone does not
+confirm that the horizontal first layer can reproduce the image. Deep
+colors can cover underlying layers, so check each mix with the actual
+filaments and the same print orientation. The nozzle and extrusion width
+limit fine text and narrow features. More colors and fragmented regions can
+add tool changes and print time. Start with a small flat coupon at the same
+scale, roof thickness and face-down orientation before printing the full
+lid. If mixed colors fail on the first layer, try solid physical filament
+colors. Printing face-up requires a fresh support and surface-finish check.
+
 ## Printer- and material-specific 3MF projects
 
 From this directory, run

@@ -1,5 +1,11 @@
 export const translations = {
   "pl": {
+    "FullSpectrum lid artwork": "Grafika na pokrywkę · FullSpectrum",
+    "Lid image": "Obraz na pokrywkę",
+    "Unzip and open the textured OBJ in FullSpectrum.": "Rozpakuj ZIP i otwórz OBJ z teksturą w FullSpectrum.",
+    "Choose an image up to 20 MB.": "Wybierz obraz do 20 MB.",
+    "The flat area of the lid is too small.": "Płaska powierzchnia pokrywki jest za mała.",
+    "Image error": "Błąd obrazu",
     "Master cover bore [mm]": "Średnica otworu nakładki Master [mm]",
     "Encoder cover bore [mm]": "Średnica otworu nakładki enkodera [mm]",
     "Rear-port cover": "Zaślepka tylnych gniazd",

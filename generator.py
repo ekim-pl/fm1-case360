@@ -2,7 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from io import BytesIO
+from io import BytesIO, StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Lock
@@ -10,6 +10,7 @@ from xml.etree import ElementTree as ET
 from zipfile import ZipFile, ZIP_DEFLATED
 from urllib.parse import parse_qs, urlsplit
 import argparse
+import base64
 import csv
 import io
 import json
@@ -238,6 +239,34 @@ def print_pose(name,m,o):
     return export_mesh(name,m)
 
 
+def fullspectrum_lid(o, p, texture):
+    name = 'transport_lid'
+    lid = print_pose(name, geometry(o, p, (name,))[name], o)
+    flat = (lid.vertices[lid.faces, 2] < 1e-5).all(axis=1)
+    if not flat.any():
+        raise ValueError('No flat outer face found on the lid.')
+    xy = lid.vertices[:, :2]
+    face_xy = xy[lid.faces[flat].ravel()]
+    uv = .05 + .90 * (xy - face_xy.min(axis=0)) / np.ptp(face_xy, axis=0)
+    # The outside is viewed from below in print pose, with the front at high Y.
+    uv[:, 1] = 1 - uv[:, 1]
+    obj = StringIO()
+    obj.write('mtllib transport_lid.mtl\no transport_lid\nusemtl Lid\n')
+    np.savetxt(obj, lid.vertices, fmt='v %.9g %.9g %.9g')
+    np.savetxt(obj, uv, fmt='vt %.9g %.9g')
+    obj.write('vt 0.01 0.01\nvt 0.04 0.01\nvt 0.01 0.04\n')
+    background = range(len(uv)+1, len(uv)+4)
+    for face, outer in zip(lid.faces + 1, flat):
+        indices = face if outer else background
+        obj.write('f ' + ' '.join(f'{v}/{t}' for v,t in zip(face, indices)) + '\n')
+    result = BytesIO()
+    with ZipFile(result, 'w', ZIP_DEFLATED) as archive:
+        archive.writestr('transport_lid.obj', obj.getvalue())
+        archive.writestr('transport_lid.mtl', 'newmtl Lid\nKd 1 1 1\nmap_Kd transport_lid.png\n')
+        archive.writestr('transport_lid.png', texture)
+    return result.getvalue()
+
+
 def three_mf(items, markers):
     model=ET.Element('model',unit='millimeter',xmlns='http://schemas.microsoft.com/3dmanufacturing/core/2015/02')
     resources=ET.SubElement(model,'resources')
@@ -407,13 +436,22 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         route=urlsplit(self.path)
-        if route.path not in ('/scene','/export','/samples','/project'):
+        if route.path not in ('/scene','/export','/samples','/project','/fullspectrum-lid'):
             return self.send_error(404)
         try:
             size=int(self.headers.get('Content-Length','0'))
-            if not 0<size<=8192 or self.headers.get_content_type()!='application/json':
+            artwork = route.path == '/fullspectrum-lid'
+            if artwork and parse_qs(route.query).get('printer') != ['U1']:
+                raise ValueError('FullSpectrum lid export is available only for Snapmaker U1.')
+            if not 0<size<=(6*1024*1024 if artwork else 8192) or self.headers.get_content_type()!='application/json':
                 raise ValueError('Expected a JSON configuration.')
             config=json.loads(self.rfile.read(size))
+            if artwork:
+                if not isinstance(config, dict) or not isinstance(config.get('texture'), str):
+                    raise ValueError('Expected a PNG lid texture.')
+                texture = base64.b64decode(config.pop('texture'), validate=True)
+                if not texture.startswith(b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x04\x00\x00\x00\x04\x00'):
+                    raise ValueError('Expected a 1024 × 1024 PNG lid texture.')
             o,colors=settings(config)
             p=profile(config.get('profile',{}))
             filename=None
@@ -421,6 +459,10 @@ class Handler(BaseHTTPRequestHandler):
                 if route.path=='/scene':
                     data=json.dumps(scene(o,p),separators=(',',':')).encode()
                     mime='application/json'
+                elif artwork:
+                    data = fullspectrum_lid(o, p, texture)
+                    mime = 'application/zip'
+                    filename = 'FM1-U1-FullSpectrum-lid.zip'
                 elif route.path=='/project':
                     from printer_projects import build_projects
                     query=parse_qs(route.query)

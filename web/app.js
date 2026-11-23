@@ -1,4 +1,4 @@
-import { translations } from './translations.js';
+import { translations } from './translations.js?v=lid-preview';
 const requestedLanguage=new URL(location.href).searchParams.get('lang');
 const language=Object.hasOwn(translations,requestedLanguage)?requestedLanguage:'en';
 const catalog=translations[language]??{};
@@ -17,6 +17,7 @@ const canvas = $('view');
 const gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false});
 let options, colors, profile, model, sceneMode='play', yaw=.40, pitch=.75, zoom=1;
 let version=0, rendered=-1, timer, queued=false, busy=false, exporting=false, raf=0;
+let lidImage, lidPreview, lidSelection=0;
 const shown=new Set();
 const status = message => {
   const text=t(message);
@@ -174,7 +175,9 @@ function renderer(){
       uniform vec2 spin;
       uniform vec2 hinge;
       uniform vec2 tilt;
+      uniform vec4 lidBounds;
       varying float light;
+      varying mediump vec3 artworkPoint;
       void main(){
         vec2 xy=mix(point.xy,2.0 * mirror-point.xy,turn);
         xy=vec2(xy.x*spin.x-xy.y*spin.y,xy.x*spin.y+xy.y*spin.x);
@@ -185,14 +188,23 @@ function renderer(){
         gl_Position=vec4((p.x*view.x+p.y*view.y)*scale.x,
           (across*view.w+p.z*view.z)*scale.y-0.04,
           (across*view.z-p.z*view.w)/240.0,1.0);
-        light=point.w;
+        light=abs(point.w);
+        artworkPoint=vec3(vec2(0.05)+0.90*(point.xy-lidBounds.xy)*lidBounds.zw,float(point.w<0.0));
       }
     `],
     [gl.FRAGMENT_SHADER,`
       precision mediump float;
       uniform vec3 color;
+      uniform bool showArtwork;
+      uniform sampler2D artwork;
       varying float light;
-      void main(){gl_FragColor=vec4(color*light,1.0);}
+      varying mediump vec3 artworkPoint;
+      void main(){
+        vec3 surface=color;
+        if(showArtwork && artworkPoint.z>0.5)
+          surface=texture2D(artwork,vec2(artworkPoint.x,1.0-artworkPoint.y)).rgb;
+        gl_FragColor=vec4(surface*light,1.0);
+      }
     `]
   ];
   for(const [type,source] of shaders){
@@ -207,7 +219,7 @@ function renderer(){
   gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);
   const point=gl.getAttribLocation(program,'point');
   gl.enableVertexAttribArray(point);
-  return {point,...Object.fromEntries(['offset','view','scale','mirror','turn','spin','hinge','tilt','color']
+  return {point,...Object.fromEntries(['offset','view','scale','mirror','turn','spin','hinge','tilt','color','lidBounds','showArtwork']
     .map(name=>[name,gl.getUniformLocation(program,name)]))};
 }
 
@@ -241,6 +253,12 @@ function draw(){
   const knobAngle=Number($('knobAngle').value)*Math.PI/180;
   for(const [name,m] of Object.entries(model)){
     if(lids.includes(name)&&!shown.has(name))continue;
+    const preview=name==='transport_lid'&&lidImage&&$('exportPrinter').value==='U1'&&updateLidPreview(m);
+    gl.uniform1i(program.showArtwork,Boolean(preview));
+    if(preview){
+      const {bounds}=preview;
+      gl.uniform4f(program.lidBounds,bounds.x,bounds.y,1/bounds.width,1/bounds.height);
+    }
     gl.uniform2f(program.hinge,...(tilted&&name==='tilt_foot'?[0,1]:[1,0]));
     const flip=name==='grille_rotor'&&$('shutter').checked;
     const rgb=parseInt((colors[name==='grille_rotor'?'grille':name]??(name==='device'?'#988d78':name==='port_visual'?'#201f1a':'#25585c')).slice(1),16);
@@ -251,7 +269,11 @@ function draw(){
     gl.uniform2fv(program.mirror,m.pivot??[0,0]);
     if(!m.buffer){
       const light=lighting(m);
-      const vertices=new Float32Array(m.faces.flatMap((face,i)=>face.flatMap(j=>[...m.vertices[j],light[i]])));
+      const vertices=new Float32Array(m.faces.flatMap((face,i)=>{
+        // A negative light value marks a triangle on the lid's flat outer face.
+        const outer=name==='transport_lid'&&face.every(j=>m.vertices[j][2]===m.bounds[1][2]);
+        return face.flatMap(j=>[...m.vertices[j],outer?-light[i]:light[i]]);
+      }));
       m.buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);
       gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
     }
@@ -292,21 +314,83 @@ function measure(){
     ?'The solid insert covers the speaker outlet.'
     :'Leave clearance beneath the case for sound.');
 }
-async function api(url){
-  const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({options,colors,profile})});
+async function api(url,extra={}){
+  const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({options,colors,profile,...extra})});
   if(!res.ok)throw new Error(t(await res.text()));return res;
 }
 function buttons(enabled){
-  $('download').disabled=!enabled||exporting;
-  for(const id of ['exportPrinter','exportMaterial','exportBundle'])$(id).disabled=exporting;
+  $('download').disabled=!enabled||exporting||($('exportBundle').value==='FullSpectrum'&&!lidImage);
+  for(const id of ['exportPrinter','exportMaterial','exportBundle','lidArtwork'])$(id).disabled=exporting;
 }
 function exportOptions(){
   return {printer:$('exportPrinter').value,material:$('exportMaterial').value,bundle:$('exportBundle').value};
 }
 function syncExport(){
-  const universal=$('exportPrinter').value==='universal';
-  $('exportMaterialRow').hidden=universal;
-  $('exportHint').textContent=t(universal?'3MF, STL, palette and settings':'Single-filament 3MF project · ready to slice')+' · '+formatLength(profile.master_bore_d,3,4)+' / '+formatLength(profile.encoder_bore_d,3,4)+' '+unit;
+  const {printer}=exportOptions();
+  const universal=printer==='universal';
+  const supported=printer==='U1';
+  const artworkOption=$('exportBundle').querySelector('[value="FullSpectrum"]');
+  artworkOption.hidden=artworkOption.disabled=!supported;
+  if(!supported&&$('exportBundle').value==='FullSpectrum')$('exportBundle').value='Komplet';
+  const artwork=$('exportBundle').value==='FullSpectrum';
+  $('lidArtworkRow').hidden=!supported;
+  $('exportMaterialRow').hidden=universal||artwork;
+  $('exportHint').textContent=artwork?t('Unzip and open the textured OBJ in FullSpectrum.'):
+    t(universal?'3MF, STL, palette and settings':'Single-filament 3MF project · ready to slice')+' · '+formatLength(profile.master_bore_d,3,4)+' / '+formatLength(profile.encoder_bore_d,3,4)+' '+unit;
+  buttons(rendered===version&&!busy&&!queued);
+  drawSoon();
+}
+
+function lidArtworkBounds(lid){
+  const top=lid.bounds[1][2];
+  const flat=lid.vertices.filter(v=>v[2]===top);
+  const x=Math.min(...flat.map(v=>v[0])),y=Math.min(...flat.map(v=>v[1]));
+  return {x,y,width:Math.max(...flat.map(v=>v[0]))-x,height:Math.max(...flat.map(v=>v[1]))-y};
+}
+
+function makeLidTexture(image,{width,height}){
+  const margin=Math.max(5,.3*(profile.corner+options.wall+options.fit+options.slide+1.55));
+  if(Math.min(width,height)<=2*margin)throw new Error(t('The flat area of the lid is too small.'));
+  const texture=document.createElement('canvas');
+  texture.width=texture.height=1024;
+  const ctx=texture.getContext('2d');
+  ctx.fillStyle=colors.transport_lid;
+  ctx.fillRect(0,0,1024,1024);
+  const scale=Math.min((width-2*margin)/image.naturalWidth,(height-2*margin)/image.naturalHeight);
+  const w=921.6*scale*image.naturalWidth/width;
+  const h=921.6*scale*image.naturalHeight/height;
+  ctx.drawImage(image,(1024-w)/2,(1024-h)/2,w,h);
+  return texture;
+}
+
+function updateLidPreview(lid){
+  const color=colors.transport_lid;
+  if(lidPreview?.lid!==lid||lidPreview.color!==color){
+    const bounds=lidArtworkBounds(lid);
+    const texture=lidPreview?.texture??gl.createTexture();
+    let source;
+    try{source=makeLidTexture(lidImage,bounds);}
+    catch(e){status(e.message);}
+    if(source){
+      gl.bindTexture(gl.TEXTURE_2D,texture);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+      gl.generateMipmap(gl.TEXTURE_2D);
+    }
+    lidPreview={lid,color,bounds,texture,source};
+  }
+  return lidPreview.source&&lidPreview;
+}
+
+async function readLidImage(file){
+  if(file.size>20*1024*1024)throw new Error(t('Choose an image up to 20 MB.'));
+  const url=URL.createObjectURL(file);
+  try{
+    const image=new Image();
+    image.src=url;
+    await image.decode();
+    return image;
+  }finally{URL.revokeObjectURL(url);}
 }
 function regenerate(){
   version++;queued=true;buttons(false);status('Rebuilding geometry…');
@@ -331,14 +415,17 @@ async function download(){
     const request=exportOptions();
     const universal=request.printer==='universal';
     const sample=request.bundle==='Przymiarki';
-    const route=universal?(sample?'/samples':'/export'):'/project?'+new URLSearchParams(request);
-    const response=await api(route);
+    const artwork=request.bundle==='FullSpectrum';
+    const route=artwork?'/fullspectrum-lid?printer=U1':
+      universal?(sample?'/samples':'/export'):'/project?'+new URLSearchParams(request);
+    const texture=artwork?{texture:makeLidTexture(lidImage,lidArtworkBounds(model.transport_lid)).toDataURL('image/png').split(',')[1]}:{};
+    const response=await api(route,texture);
     const url=URL.createObjectURL(await response.blob()),a=document.createElement('a');
     a.href=url;
     a.download=universal?(sample?'FM1-przymiarki.zip':'FM1-case360.zip'):
       response.headers.get('Content-Disposition').split('"')[1];
     a.click();
-    setTimeout(()=>URL.revokeObjectURL(url),30000);status(universal?'ZIP archive ready.':'3MF project ready.');
+    setTimeout(()=>URL.revokeObjectURL(url),30000);status(universal||artwork?'ZIP archive ready.':'3MF project ready.');
   }catch(e){status(t('Export error')+': '+e.message);}
   finally{exporting=false;buttons(rendered===version&&!busy&&!queued);}
 }
@@ -374,6 +461,27 @@ $('drawerLock').onchange=()=>{
   drawSoon();
 };
 $('exportPrinter').onchange=syncExport;
+$('exportBundle').onchange=syncExport;
+$('lidArtwork').onchange=async e=>{
+  const file=e.target.files[0];
+  const selection=++lidSelection;
+  lidImage=null;
+  if(lidPreview)gl.deleteTexture(lidPreview.texture);
+  lidPreview=null;
+  syncExport();
+  if(!file)return;
+  try{
+    const image=await readLidImage(file);
+    if(lidSelection!==selection)return;
+    lidImage=image;
+    if(exportOptions().printer==='U1'){
+      $('exportBundle').value='FullSpectrum';
+      preset('closed');
+    }
+  }catch(error){
+    if(lidSelection===selection)status(t('Image error')+': '+error.message);
+  }finally{syncExport();}
+};
 try{
   const cfg=await (await fetch('/defaults')).json();
   let previous={};
