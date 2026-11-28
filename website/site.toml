@@ -1,0 +1,38 @@
+name = "FM-1 Case 360"
+repository = "https://github.com/ekim-pl/fm1-case360"
+logo = "fm1-case360.svg"
+favicon = "fm1-case360.svg"
+default_language = "en"
+
+[theme]
+scheme = "light"
+bg = "#f4eee3"
+panel = "#fffaf1"
+text = "#172b40"
+muted = "#576b6b"
+accent = "#172b40"
+line = "#d5ded5"
+heading_em = "#629b7e"
+focus = "#408b6b"
+body_font = "system-ui, -apple-system, sans-serif"
+heading_font = "system-ui, sans-serif"
+mono_font = "monospace"
+heading_weight = 700
+body_px = 16
+line_height = 1.65
+
+[languages.en]
+label = "English"
+skip = "Skip to content"
+sections = "Project navigation"
+author = "Author website and profiles"
+repo = "GitHub"
+switch = "Language"
+
+[languages.en.pages]
+index = "Home"
+gallery = "Parts gallery"
+setup = "Installation"
+configure = "Configure"
+print = "Print and assemble"
+measure = "Measurement reference"

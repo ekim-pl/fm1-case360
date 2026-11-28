@@ -1,0 +1,93 @@
+<style>
+  #polka-dwustronna {
+    --edge: color-mix(in srgb, var(--foreground) 48%, var(--background));
+    --frame: color-mix(in srgb, var(--foreground) 8%, var(--background));
+    --drawer: color-mix(in srgb, var(--chart-1, var(--blue)) 18%, var(--background));
+    --stop: var(--chart-2, var(--orange));
+    display: grid;
+    gap: 10px;
+  }
+  #polka-dwustronna h3 { margin: 0; }
+  #polka-dwustronna svg { display: block; width: 100%; }
+  #polka-dwustronna .schemat { max-height: 215px; }
+  #polka-dwustronna .przekroj { max-height: 165px; }
+  #polka-dwustronna .obrys { stroke: var(--edge); stroke-width: 1.4; }
+  #polka-dwustronna .legenda,
+  #polka-dwustronna .zakres { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+  #polka-dwustronna .zakres { justify-content: space-between; }
+  #polka-dwustronna .legenda span { display: inline-flex; gap: 6px; align-items: center; }
+  #polka-dwustronna .probka { width: 12px; height: 9px; border: 1px solid var(--edge); border-radius: 2px; }
+  #polka-dwustronna .pozycja { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  #polka-dwustronna input { width: 100%; }
+  #polka-dwustronna section { display: grid; gap: 6px; }
+</style>
+<div id="polka-dwustronna">
+  <section aria-labelledby="polka-rzut">
+    <h3 id="polka-rzut">Wysuw w lewo i w prawo</h3>
+    <svg class="schemat" viewBox="0 0 600 187" role="img" aria-label="Rzut z góry. Półka przesuwa się w dwóch prowadnicach. Pomarańczowy występ zatrzymuje się na jednym z dwóch końców rowka w podstawce.">
+      <rect x="160" y="15" width="280" height="154" rx="13" fill="var(--frame)" class="obrys"/>
+      <g id="polka-ruch">
+        <path d="M174 28H426Q431 28 431 33V150Q431 155 426 155H174Q169 155 169 150V33Q169 28 174 28ZM192 46Q187 46 187 51V79Q187 84 192 84H408Q413 84 413 79V51Q413 46 408 46Z" fill="var(--drawer)" fill-rule="evenodd" class="obrys"/>
+        <path d="M175 146H425" fill="none" stroke="var(--edge)" stroke-width="4" stroke-linecap="round"/>
+      </g>
+      <path d="M164 36H436M164 158H436" fill="none" stroke="var(--edge)" stroke-width="3"/>
+      <rect x="179" y="106" width="242" height="22" rx="5" fill="var(--background)" class="obrys"/>
+      <path d="M187 107V127M413 107V127" fill="none" stroke="var(--stop)" stroke-width="2"/>
+      <path d="M294 107L300 113L306 107" fill="none" stroke="var(--edge)" stroke-width="2"/>
+      <rect id="polka-trzpień" x="294" y="113" width="12" height="9" rx="2" fill="var(--stop)" stroke="var(--edge)"/>
+    </svg>
+    <div class="pozycja">
+      <label for="polka-wysuw">Położenie półki</label>
+      <output id="polka-stan" for="polka-wysuw" aria-live="polite">Zatrzask w środku</output>
+    </div>
+    <input class="form-range" id="polka-wysuw" type="range" min="-100" max="100" step="1" value="0">
+    <div class="zakres text-small"><span>Lewy ogranicznik</span><span>Środek</span><span>Prawy ogranicznik</span></div>
+    <div class="legenda text-small">
+      <span><i class="probka" style="background:var(--frame)" aria-hidden="true"></i>Podstawka</span>
+      <span><i class="probka" style="background:var(--drawer)" aria-hidden="true"></i>Półka</span>
+      <span><i class="probka" style="background:var(--stop)" aria-hidden="true"></i>Występ zatrzasku</span>
+    </div>
+  </section>
+  <section aria-labelledby="polka-przekroj">
+    <h3 id="polka-przekroj">Przekrój przez zatrzask</h3>
+    <svg class="przekroj" viewBox="0 0 375 160" role="img" aria-label="Zatrzask wchodzi od spodu półki. Jego górny występ wchodzi w rowek podstawki, a sprężyste języczki blokują się w gnieździe półki.">
+      <path d="M32 23H343V60H225V45H150V60H32Z" fill="var(--frame)" class="obrys"/>
+      <path d="M32 74H157V92H166V100H157V112H32ZM343 74H218V92H209V100H218V112H343Z" fill="var(--drawer)" class="obrys"/>
+      <path d="M177 53H198V73H205V102H214V113L205 124H170L161 113V102H170V73H177Z" fill="var(--stop)" class="obrys"/>
+      <path d="M178 110V89M197 110V89" fill="none" stroke="var(--background)" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M187.5 152V131M182 137L187.5 131L193 137" fill="none" stroke="var(--edge)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div class="zakres text-small"><span>Wciśnij zatrzask od spodu</span><span>Ściśnij języczki, by go wyjąć</span></div>
+  </section>
+</div>
+<script>
+  (() => {
+    const root = document.getElementById('polka-dwustronna');
+    const slider = root.querySelector('#polka-wysuw');
+    const drawer = root.querySelector('#polka-ruch');
+    const pin = root.querySelector('#polka-trzpień');
+    const status = root.querySelector('#polka-stan');
+    function setPosition(position) {
+      const offset = position * 1.07;
+      drawer.setAttribute('transform', 'translate(' + offset + ' 0)');
+      pin.setAttribute('transform', 'translate(' + offset + ' 0)');
+      const label = position === 0 ? 'Zatrzask w środku'
+        : position === -100 ? 'Na lewym ograniczniku'
+        : position === 100 ? 'Na prawym ograniczniku'
+        : position < 0 ? 'Wysunięta w lewo' : 'Wysunięta w prawo';
+      if (status.value !== label) status.value = label;
+      slider.setAttribute('aria-valuetext', label);
+    }
+    slider.addEventListener('input', () => setPosition(Number(slider.value)));
+    slider.addEventListener('change', () => {
+      window.openai?.setWidgetState?.({ privateContent: { position: Number(slider.value) } }).catch(() => {});
+    });
+    function restore(state) {
+      const position = state?.privateContent?.position;
+      slider.value = Number.isInteger(position) && Math.abs(position) <= 100 ? position : 0;
+      setPosition(Number(slider.value));
+    }
+    window.addEventListener('openai:set_globals', (event) => restore(event.detail?.globals?.widgetState));
+    restore(window.openai?.widgetState);
+  })();
+</script>

@@ -1,0 +1,17 @@
+{
+  "backends": {
+    "orca": {
+      "executable": "/path/to/OrcaSlicer.AppImage",
+      "config": "~/.config/OrcaSlicer"
+    },
+    "anycubic": {
+      "executable": "/usr/bin/AnycubicSlicerNext",
+      "config": "~/.config/AnycubicSlicerNext",
+      "system_profiles": "/usr/share/AnycubicSlicerNext/resources/profiles"
+    },
+    "snapmaker": {
+      "executable": "/path/to/Snapmaker_Orca.AppImage",
+      "config": "~/.config/Snapmaker_Orca"
+    }
+  }
+}

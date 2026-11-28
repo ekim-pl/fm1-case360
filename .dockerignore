@@ -1,0 +1,15 @@
+**
+!requirements.txt
+!src/
+!src/*.py
+!designs/
+!designs/*.scad
+!profile.json
+!README.md
+!LICENSE
+!web/
+!web/**
+!docker-config.json
+!docs/
+!docs/en/
+!docs/en/*.md

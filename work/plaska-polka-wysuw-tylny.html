@@ -1,0 +1,97 @@
+<style>
+  #polka-tyl {
+    --outline: color-mix(in srgb, var(--foreground) 52%, var(--background));
+    --body-fill: color-mix(in srgb, var(--foreground) 8%, var(--background));
+    --shelf: var(--chart-1, var(--blue));
+    --feet: var(--chart-2, var(--orange));
+    display: grid;
+    gap: 12px;
+  }
+  #polka-tyl .views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  #polka-tyl figure { margin: 0; display: grid; align-content: start; gap: 5px; }
+  #polka-tyl svg { display: block; width: 100%; }
+  #polka-tyl .case { fill: var(--body-fill); stroke: var(--outline); stroke-width: 1.4; }
+  #polka-tyl .plate { fill: color-mix(in srgb, var(--shelf) 28%, var(--background)); stroke: var(--shelf); stroke-width: 1.7; }
+  #polka-tyl .joint { fill: color-mix(in srgb, var(--feet) 22%, var(--background)); stroke: var(--feet); stroke-width: 1.6; }
+  #polka-tyl .rule { fill: none; stroke: var(--outline); stroke-width: 1.3; }
+  #polka-tyl .legend { display: flex; gap: 8px 16px; flex-wrap: wrap; }
+  #polka-tyl .legend span { display: flex; align-items: center; gap: 6px; }
+  #polka-tyl .key { width: 12px; border-top: 3px solid; }
+  #polka-tyl label { display: flex; justify-content: space-between; gap: 8px; }
+  #polka-tyl input { width: 100%; }
+  @media (max-width: 510px) {
+    #polka-tyl .views { grid-template-columns: 1fr; }
+    #polka-tyl svg { max-height: 185px; }
+  }
+</style>
+<div id="polka-tyl">
+  <label for="tyl-wysuw"><span>Wysuw ku tylnej krawędzi</span><output for="tyl-wysuw" id="tyl-odczyt">55 mm</output></label>
+  <input class="form-range" id="tyl-wysuw" type="range" min="0" max="55" value="55">
+  <div class="views">
+    <figure>
+      <figcaption>Rzut z góry · obrys obudowy</figcaption>
+      <svg viewBox="0 0 360 220" role="img" aria-label="Półka biegnie między dwiema bocznymi strefami obrotu nóżek. Strzałka wskazuje wysuw w stronę tyłu obudowy.">
+        <rect x="70" y="79" width="220" height="132" rx="12" class="case"/>
+        <g id="tyl-rzut" transform="translate(0 -71.5)">
+          <rect x="123" y="81" width="114" height="118.3" rx="5" class="plate"/>
+          <path d="M169 86H191" stroke="var(--shelf)" stroke-width="2" fill="none"/>
+        </g>
+        <path d="M118 90V194M242 90V194" stroke="var(--outline)" stroke-width="3" fill="none"/>
+        <rect x="92" y="91" width="19" height="51" rx="4" class="joint" stroke-dasharray="4 3"/>
+        <rect x="249" y="91" width="19" height="51" rx="4" class="joint" stroke-dasharray="4 3"/>
+        <circle cx="101.5" cy="94" r="4" class="joint"/>
+        <circle cx="258.5" cy="94" r="4" class="joint"/>
+        <rect x="70" y="79" width="220" height="132" rx="12" fill="none" stroke="var(--outline)" stroke-dasharray="4 4"/>
+        <path d="M304 80V23M299 31L304 23L309 31" fill="none" stroke="var(--shelf)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </figure>
+    <figure>
+      <figcaption>Widok z boku · nóżki rozłożone</figcaption>
+      <svg viewBox="0 0 360 220" role="img" aria-label="Płaska półka wysuwa się spod tylnych portów i równolegle do podstawki. Przednie ścięcie i tylna stopka dotykają blatu.">
+        <path d="M23 182H338" class="rule"/>
+        <g transform="translate(57 182) rotate(-15.8)">
+          <path d="M144 -9H155L156 44.1L142.5 40.3Z" class="joint"/>
+          <g id="tyl-bok" transform="translate(71.5 0)">
+            <path d="M48 -9H164Q168 -9 168 -7V-4H48Z" class="plate"/>
+            <path d="M162 -4V-1H167" fill="none" stroke="var(--shelf)" stroke-width="1.6"/>
+          </g>
+          <path d="M0 0L6 -21H168V-3H15L6 1.7Z" class="case"/>
+          <rect x="4" y="-52" width="164" height="31" rx="5" class="case"/>
+          <path d="M158 -43H168V-34H158" class="rule"/>
+          <path d="M170 -39h10q12 0 12 -12" fill="none" stroke="var(--outline)" stroke-width="2" stroke-dasharray="4 3"/>
+          <circle cx="149" cy="-10" r="4" class="joint"/>
+        </g>
+      </svg>
+    </figure>
+  </div>
+  <div class="legend text-small">
+    <span><i class="key" style="color:var(--shelf)" aria-hidden="true"></i>Płaska półka</span>
+    <span><i class="key" style="color:var(--feet)" aria-hidden="true"></i>Nóżki i ich tor obrotu</span>
+  </div>
+</div>
+<script>
+  (() => {
+    const root = document.getElementById('polka-tyl');
+    const slider = root.querySelector('#tyl-wysuw');
+    const readout = root.querySelector('#tyl-odczyt');
+    function redraw() {
+      const travel = Number(slider.value);
+      const displacement = travel * 1.3;
+      root.querySelector('#tyl-rzut').setAttribute('transform', 'translate(0 ' + -displacement + ')');
+      root.querySelector('#tyl-bok').setAttribute('transform', 'translate(' + displacement + ' 0)');
+      readout.value = travel + ' mm';
+      slider.setAttribute('aria-valuetext', travel + ' mm');
+    }
+    slider.addEventListener('input', redraw);
+    slider.addEventListener('change', () => {
+      window.openai?.setWidgetState?.({ privateContent: { travel: Number(slider.value) } }).catch(() => {});
+    });
+    function restore(state) {
+      const travel = state?.privateContent?.travel;
+      slider.value = Number.isInteger(travel) && travel >= 0 && travel <= 55 ? travel : 55;
+      redraw();
+    }
+    window.addEventListener('openai:set_globals', (event) => restore(event.detail?.globals?.widgetState));
+    restore(window.openai?.widgetState);
+  })();
+</script>

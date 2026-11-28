@@ -1,0 +1,7 @@
+services:
+  case360:
+    platform: linux/amd64
+    build: .
+    init: true
+    ports:
+      - "${FM1_BIND_IP:-127.0.0.1}:${FM1_PORT:-18766}:18766"

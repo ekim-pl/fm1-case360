@@ -1,0 +1,128 @@
+<section id="fm1-bayonet">
+  <style>
+    #fm1-bayonet { --edge: var(--border); --ink: var(--foreground); --tab: var(--viz-series-1, var(--chart-1, var(--info))); --metal: color-mix(in srgb, var(--foreground) 10%, var(--background)); --recess: color-mix(in srgb, var(--foreground) 21%, var(--background)); }
+    #fm1-bayonet .views { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:16px; }
+    #fm1-bayonet figure { margin:0; min-width:0; text-align:center; }
+    #fm1-bayonet svg { display:block; width:100%; max-width:350px; margin:auto; }
+    #fm1-bayonet figcaption { color:var(--ink); }
+    #fm1-bayonet fieldset { margin:16px 0 0; padding:0; border:0; min-width:0; }
+    #fm1-bayonet .control { display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px; margin:8px 0; }
+    #fm1-bayonet input { flex:1; min-width:90px; accent-color:var(--tab); }
+    #fm1-bayonet .legend { display:flex; justify-content:center; flex-wrap:wrap; gap:6px 16px; margin-top:14px; }
+    #fm1-bayonet .key { display:inline-block; vertical-align:middle; width:16px; height:9px; margin-right:6px; }
+    #fm1-bayonet .lug { fill:var(--tab); stroke:var(--ink); stroke-width:1; }
+  </style>
+  <div class="views">
+    <figure>
+      <svg viewBox="0 0 310 222" role="img" aria-label="Widok od spodu. Trzy zaczepy kratki są rozmieszczone co 120 stopni.">
+        <defs>
+          <pattern id="fm1-holes" width="13" height="13" patternUnits="userSpaceOnUse">
+            <circle cx="6.5" cy="6.5" r="3.2" fill="var(--recess)"/>
+          </pattern>
+          <marker id="fm1-direction" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M1 1L8 5L1 9" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+          </marker>
+        </defs>
+        <g transform="translate(155 111)">
+          <path d="M-145-102H-18L-10-97L0-107L10-97L18-102H145V102H-145Z" fill="var(--metal)" stroke="var(--edge)"/>
+          <circle r="88" fill="none" stroke="var(--edge)"/>
+          <circle r="69" fill="var(--background)" stroke="var(--edge)"/>
+          <g id="fm1-tracks"></g>
+          <g id="fm1-plan">
+            <circle r="63" fill="var(--metal)" stroke="var(--ink)"/>
+            <circle r="53" fill="url(#fm1-holes)"/>
+          </g>
+        </g>
+      </svg>
+      <figcaption>Widok od spodu</figcaption>
+    </figure>
+    <figure>
+      <svg viewBox="0 0 310 222" role="img" aria-label="Przekrój przez zaczep. Kratka wchodzi od spodu, a po obrocie zaczep spoczywa nad rantem gniazda.">
+        <defs>
+          <pattern id="fm1-section-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="7" height="7" fill="var(--metal)"/>
+            <path d="M0 0V7" stroke="var(--edge)" stroke-width="2"/>
+          </pattern>
+        </defs>
+        <path id="fm1-seat" fill="url(#fm1-section-hatch)" stroke="var(--ink)" stroke-width="1.2"/>
+        <path id="fm1-lip-line" d="M211 120H263" fill="none" stroke="var(--edge)" stroke-dasharray="4 4"/>
+        <g id="fm1-section-part">
+          <path d="M30 123H194V88H211V136H30Z" fill="var(--metal)" stroke="var(--ink)" stroke-width="1.2"/>
+          <path d="M202 88H244V102H202Z" class="lug"/>
+          <path d="M53 123V136M81 123V136M109 123V136M137 123V136M165 123V136" stroke="var(--background)" stroke-width="8"/>
+        </g>
+        <path id="fm1-insert-arrow" d="M154 200V172" stroke="var(--ink)" fill="none" marker-end="url(#fm1-direction)"/>
+      </svg>
+      <figcaption>Przekrój przez jeden zaczep</figcaption>
+    </figure>
+  </div>
+  <div class="legend">
+    <span><i class="key" style="background:var(--tab);border:1px solid var(--ink)"></i>3 zaczepy co 120°</span>
+    <span><i class="key" style="background:var(--recess);border:1px solid var(--ink)"></i>Wycięcia wejściowe</span>
+    <span><i class="key" style="border-top:1px dashed var(--ink)"></i>Tor za rantem</span>
+  </div>
+  <fieldset>
+    <legend>Ruch kratki</legend>
+    <div class="control">
+      <button type="button" class="btn" id="fm1-toggle">Wsuń kratkę</button>
+      <label for="fm1-turn">Obrót <output id="fm1-angle" for="fm1-turn">0°</output></label>
+      <input id="fm1-turn" class="form-range" type="range" min="0" max="90" step="1" value="0" disabled>
+    </div>
+    <div id="fm1-status" aria-live="polite">Ustaw zaczepy naprzeciw wycięć i wsuń kratkę od spodu.</div>
+  </fieldset>
+</section>
+<script>
+(() => {
+  const root = document.getElementById('fm1-bayonet');
+  const find = id => root.querySelector('#fm1-' + id);
+  const plan = find('plan');
+  const tracks = find('tracks');
+  const turn = find('turn');
+  const toggle = find('toggle');
+  let inserted = false;
+
+  const point = (radius, degrees) => {
+    const radians = degrees * Math.PI / 180;
+    return [radius * Math.sin(radians), -radius * Math.cos(radians)].join(' ');
+  };
+  const sector = (inner, outer, start, end) =>
+    'M' + point(outer, start) + ' A' + outer + ' ' + outer + ' 0 0 1 ' + point(outer, end) +
+    ' L' + point(inner, end) + ' A' + inner + ' ' + inner + ' 0 0 0 ' + point(inner, start) + 'Z';
+
+  for (const start of [0, 120, 240]) {
+    tracks.insertAdjacentHTML('beforeend',
+      '<path d="' + sector(69, 84, start - 9, start + 9) + '" fill="var(--recess)" stroke="var(--ink)"/>' +
+      '<path d="M' + point(77, start + 9) + ' A77 77 0 0 1 ' + point(77, start + 90) + '" fill="none" stroke="var(--ink)" stroke-dasharray="3 4" marker-end="url(#fm1-direction)"/>' +
+      '<path d="M' + point(70, start + 97) + 'L' + point(85, start + 97) + '" stroke="var(--ink)" stroke-width="2"/>');
+    plan.insertAdjacentHTML('beforeend', '<path d="' + sector(62, 82, start - 7, start + 7) + '" class="lug"/>');
+  }
+
+  const update = () => {
+    const degrees = Number(turn.value);
+    const locked = degrees === 90;
+    const lip = degrees > 2;
+    plan.setAttribute('transform', 'rotate(' + degrees + ')');
+    find('section-part').setAttribute('transform', inserted ? 'translate(0 0)' : 'translate(0 39)');
+    find('insert-arrow').style.display = inserted ? 'none' : '';
+    find('seat').setAttribute('d', lip
+      ? 'M280 55H260V105H211V120H280Z'
+      : 'M280 55H260V120H280Z');
+    find('lip-line').style.display = lip ? 'none' : '';
+    find('angle').textContent = degrees + '°';
+    turn.disabled = !inserted;
+    toggle.disabled = degrees !== 0;
+    toggle.textContent = inserted ? 'Wysuń kratkę' : 'Wsuń kratkę';
+    find('status').textContent = !inserted
+      ? 'Ustaw zaczepy naprzeciw wycięć i wsuń kratkę od spodu.'
+      : locked ? 'Zaczepy opierają się o ograniczniki i są zatrzymane za rantem.'
+      : 'Obróć kratkę w prawo do oporu.';
+  };
+
+  toggle.addEventListener('click', () => {
+    inserted = !inserted;
+    update();
+  });
+  turn.addEventListener('input', update);
+  update();
+})();
+</script>
