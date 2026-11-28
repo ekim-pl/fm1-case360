@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Print and assemble · FM-1 Case 360</title>
+  <link rel="icon" href="assets/fm1-case360.svg">
+  <link rel="stylesheet" href="theme/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <a class="brand" href="index.html"><img src="assets/fm1-case360.svg" alt="" width="48" height="48">FM-1 Case 360</a>
+    <nav aria-label="Project navigation"><a href="index.html">Home</a> <a href="setup.html">Installation</a> <a href="configure.html">Configure</a> <a href="print.html" aria-current="page">Print and assemble</a> <a href="measure.html">Measurement reference</a></nav>
+    
+    <a class="repo" href="https://github.com/3d-generators/mvave-fm1-case360"><img src="theme/github.svg" alt="">GitHub</a>
+  </header>
+  <main id="main"><h1>Export, print and assemble</h1>
+<h2>Export and print</h2>
+<p>Before printing a complete set, print fit samples. In your slicer, create an
+empty project, select your printer and nozzle, then import one geometry 3MF
+per plate. Assign filaments to objects using <code>kolory.csv</code>. If the importer
+loses names or colors, use the named STL files and quantities from the CSV.
+With a colored marker, the accessories plate can use four colors.
+For raised top markers the knob is oriented bore-down. Check the bridge over
+the bore in layer preview. For other marker types the top is on the bed.
+Use the lid and bezel coupons to establish clearance and material flexibility.
+A 0.4 mm nozzle, 0.20 mm layer height and PETG for flexible clips are useful
+starting settings. The transport lid is flush with the tray’s approximately 168 × 103 mm
+footprint at default settings. The detachable stand adds to the footprint. Import at 100% scale. Check the available bed area, brim
+margin, first layer and supports around the faceplate and latch overhangs.
+The tray starts bottom-down, the transport lid top-down and the screen bezel
+flange-down. Confirm printed fit, stock-knob retention and cable clearance on your
+instrument before transport. Save the slicer project after assigning your
+printer, process and filament.</p>
+<p>The stock envelope and component positions come from the photo-calibrated
+profile. Direct mount dimensions, overhang performance and fit on real hardware
+require a physical test.</p>
+<h2>Image mapping on the transport lid</h2>
+<p>In the configurator, choose <strong>Snapmaker U1 · Snapmaker Orca</strong> and pick an
+image your browser can open (up to 20 MB). The package type switches to
+<strong>FullSpectrum lid artwork</strong> and the 3D preview switches to <strong>Transport</strong> and shows
+the image on the lid. Rotate the model to inspect it, then download the ZIP.
+The configurator centers the
+image on the flat exterior, preserves its proportions, and fills transparent
+areas with the configured lid color. Extract the ZIP and keep the OBJ, MTL,
+and PNG together. Open the OBJ in
+<a href="https://github.com/ratdoux/OrcaSlicer-FullSpectrum/releases">Snapmaker Orca FullSpectrum</a>
+and import its material texture as an image map. Select the U1 profile and
+assign the actual filaments in the slicer. Review the first-layer toolpaths
+before saving a FullSpectrum 3MF project.</p>
+<h3>Manual placement in FullSpectrum</h3>
+<p>Use the separate <code>transport_lid.stl</code> from the full export. With default
+dimensions the lid is 171.2 × 106.2 mm overall, with a 1.8 mm roof. The flat
+face is smaller because of the rounded perimeter. The export places the
+outer face against the build plate.</p>
+<ol>
+<li>Import the lid at 100% scale into a
+<a href="https://github.com/ratdoux/OrcaSlicer-FullSpectrum/releases">Snapmaker Orca FullSpectrum build with Image Projection</a>.
+Select the actual printer, nozzle and filaments.</li>
+<li>Load a PNG or JPEG in <strong>Image Projection</strong> and select the outer face.
+If it is hidden by the plate, flip the lid for placement, then restore
+its flat outer face to the plate before slicing. Use a graphic with
+readable text or an asymmetric mark to check orientation from outside.
+Keep the image within the flat center and preserve its aspect ratio.</li>
+<li>Start with a few solid colors and the <strong>Normal Mix</strong> mode. Slice and
+check the first layer from the outside. Verify that the image appears
+in the actual toolpaths, follows the intended orientation and leaves
+the rounded perimeter and inner ribs clear. Save the result as a
+FullSpectrum project 3MF to retain the editable image map.</li>
+</ol>
+<p>Image Projection is experimental. A colored model preview alone does not
+confirm that the horizontal first layer can reproduce the image. Deep
+colors can cover underlying layers, so check each mix with the actual
+filaments and the same print orientation. The nozzle and extrusion width
+limit fine text and narrow features. More colors and fragmented regions can
+add tool changes and print time. Start with a small flat coupon at the same
+scale, roof thickness and face-down orientation before printing the full
+lid. If mixed colors fail on the first layer, try solid physical filament
+colors. Printing face-up requires a fresh support and surface-finish check.</p>
+<h2>Printer- and material-specific 3MF projects</h2>
+<p>From this directory, run
+<code>./.venv/bin/python printer_projects.py S1 PLA output</code>.
+Choose <code>generic-orca</code> for OrcaSlicer’s generic Marlin printer (0.4 mm nozzle,
+250 × 250 mm bed), <code>S1</code> for Kobra S1 with OrcaSlicer, <code>U1-orca</code> for Snapmaker U1
+with OrcaSlicer, <code>S1-next</code> for Kobra S1 with Anycubic Slicer Next, and <code>U1</code> for
+Snapmaker U1 with Snapmaker Orca. For Snapmaker Artisan, choose <code>Artisan-orca</code> with
+OrcaSlicer or <code>Artisan</code> with Snapmaker Orca. Both use the Artisan 0.4 mm nozzle
+preset, a 400 × 400 mm bed, and Snapmaker dual-extrusion PLA or PETG presets.
+Verify the generic profile against your printer
+before slicing. Choose <code>PLA</code> or <code>PETG</code>.
+The other OrcaSlicer printer options use Generic PLA and Generic PETG from its filament library.
+The command writes one fit-sample project and one multi-plate full project. Fit
+samples use the same print orientations as their matching parts. Use
+<code>--slicer path-to-executable</code> to select the slicer build and <code>--config wariant.json</code>
+to use saved options. Projects are saved before slicing.</p>
+<p>In the browser, <strong>Print project</strong> offers the printer and slicer combinations, PLA or PETG,
+and a full set or fit samples. A printer selection produces one unsliced,
+single-filament 3MF using the current case configuration and print orientation.
+Choose <strong>Universal ZIP</strong> to download standard STL and geometry 3MF files
+with the saved palette and variant. Docker uses the bundled slicers and
+profiles automatically. For native Linux runs, machine-specific exports use
+the slicer executables and profile directories from <code>.local-config.json</code>. Copy
+<code>config.example.json</code> there and update the backend paths. This file is local to
+the project and ignored by Git. Set <code>FM1_CASE360_CONFIG</code> to use another path.</p>
+<p>For native Linux runs, open the slicer first to enable the 0.4 mm nozzle, 0.20 mm standard process
+and PLA or PETG presets. The <code>executable</code> field in the local config points to
+the executable slicer file. The <code>config</code> field points to the slicer
+configuration directory. The exporter reads manufacturer and filament library
+presets from its <code>system</code> directory. The Anycubic Slicer Next Linux package
+provides its presets under <code>/usr/share/AnycubicSlicerNext/resources/profiles</code>.
+Set <code>system_profiles</code> if the resources are installed elsewhere. Open the
+exported project in the matching slicer, review the settings and slice it
+before printing.</p>
+<h2>Test fit and assemble</h2>
+<ol>
+<li>Fit the corner sample to the body. The rubber feet should drop into the
+blind pockets with light pressure. Four pads inside the full tray support
+the body. Try the rear-port sample with your actual cables and check access
+to the power switch. Test the faceplate and lid latches on the matching
+coupons before installing the instrument.</li>
+<li>For a bayonet cover, remove the detachable stand if fitted, align the three
+tabs with the slots and insert the cover from underneath. Turn it clockwise
+by 90° to the stops. The two recessed grips accept a small flat tool if the
+feet make the cover hard to reach. Turn it back to the entry slots to remove
+it. For the print-in-place shutter, insert the ring from inside the tray so
+its flange is captured by the FM‑1. Four adhesive rubber feet about 2 mm
+high can maintain a gap under the tray.</li>
+<li>Place the FM‑1 in the tray and snap the fixed faceplate down on all four sides. Seven clips along the keyboard edge, six along the rear (two left and four right of the ports), and five on each short side engage the matching pockets in the tray walls. Use the matching tray and faceplate revision. The tray/frame samples let you test each clip style separately.
+Press the screen bezel in from above until its top is flush with the faceplate.</li>
+<li>Fit the knob samples with light pressure. Check knob rotation, button
+travel and screen visibility. Lower the keyboard insert into the opening
+with its four pins aligned, then press the transport lid into the tray rim.
+Use the front recess to lift it out. See <strong>Exploded</strong> for the assembly order.</li>
+</ol>
+</main>
+  <footer>
+    <div class="signature"><img src="assets/fm1-case360.svg" width="28" height="28" alt="">FM-1 Case 360</div>
+    <nav class="profiles" aria-label="Author website and profiles">
+      <a href="https://ekim-pl.github.io/" aria-label="Author website and profiles · ekim"><img src="theme/ekim.webp" width="70" height="28" alt=""></a>
+      <a href="https://github.com/ekim-pl" aria-label="GitHub"><img src="theme/github.svg" alt=""></a> <a href="https://www.youtube.com/@ekim-pl" aria-label="YouTube"><img src="theme/youtube.svg" alt=""></a> <a href="https://www.instagram.com/ekimpl/" aria-label="Instagram"><img src="theme/instagram.svg" alt=""></a> <a href="https://www.tiktok.com/@ekim_pl" aria-label="TikTok"><img src="theme/tiktok.svg" alt=""></a> <a href="https://discord.com/users/1422549758785880215" aria-label="Discord"><img src="theme/discord.svg" alt=""></a>
+    </nav>
+  </footer>
+</body>
+</html>

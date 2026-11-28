@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 64" role="img" aria-labelledby="title">
+  <title id="title">FM-1 Case 360</title>
+  <path fill="#efe1c8" stroke="#ee9b22" stroke-width="2" d="M14 10h52q4 0 5 5l6 33q1 7-6 7H9q-7 0-6-7l6-33q1-5 5-5Z"/>
+  <path fill="#26262b" d="M15 15h49l3 18H12Zm-4 22h57l2 11H9Z"/>
+  <rect x="29" y="18" width="13" height="10" rx="2" fill="#9fcbd6"/>
+  <g fill="#efe1c8">
+    <circle cx="18" cy="20" r="2"/><circle cx="24" cy="20" r="2"/>
+    <circle cx="17" cy="27" r="2"/><circle cx="23" cy="27" r="2"/>
+    <circle cx="46" cy="21" r="1.8"/><circle cx="51" cy="21" r="1.8"/>
+    <circle cx="56" cy="21" r="1.8"/><circle cx="61" cy="21" r="1.8"/>
+    <path d="M45 26h17l.5 3H45Z"/>
+  </g>
+  <path fill="none" stroke="#efe1c8" stroke-width="4" stroke-linecap="round" d="m15 41-.5 3m7-3-.4 3m7-3-.3 3m7-3v3m7-3v3m7-3 .3 3m7-3 .4 3m7-3 .5 3"/>
+</svg>

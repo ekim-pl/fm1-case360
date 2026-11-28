@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Installation · FM-1 Case 360</title>
+  <link rel="icon" href="assets/fm1-case360.svg">
+  <link rel="stylesheet" href="theme/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <a class="brand" href="index.html"><img src="assets/fm1-case360.svg" alt="" width="48" height="48">FM-1 Case 360</a>
+    <nav aria-label="Project navigation"><a href="index.html">Home</a> <a href="setup.html" aria-current="page">Installation</a> <a href="configure.html">Configure</a> <a href="print.html">Print and assemble</a> <a href="measure.html">Measurement reference</a></nav>
+    
+    <a class="repo" href="https://github.com/3d-generators/mvave-fm1-case360"><img src="theme/github.svg" alt="">GitHub</a>
+  </header>
+  <main id="main"><h1>Installation and first run</h1>
+<h2>Run with Docker</h2>
+<h3>1. Install and start Docker</h3>
+<p>On Windows or macOS, install and start Docker Desktop. On Linux, use Docker
+Desktop or Docker Engine with the Docker Compose plugin. On Windows, select
+Linux containers. The image targets <code>linux/amd64</code>. ARM hosts need amd64
+emulation. The configurator requires a browser with WebGL support.
+<a href="https://docs.docker.com/get-started/get-docker/">Get Docker</a>,
+<a href="https://docs.docker.com/compose/install/">install Compose</a>.</p>
+<p>Check that the Docker server is running and Compose is available.</p>
+<pre><code class="language-sh">docker version
+docker compose version
+</code></pre>
+<h3>2. Download the project from GitHub</h3>
+<p>Sign in to GitHub with an account that can access
+<a href="https://github.com/3d-generators/mvave-fm1-case360">3d-generators/mvave-fm1-case360</a>. Choose one method.</p>
+<ul>
+<li>
+<p><strong>ZIP.</strong> Select <strong>Code → Download ZIP</strong>, extract the archive, and open a
+terminal in the extracted directory containing <code>compose.yaml</code>.</p>
+</li>
+<li>
+<p><strong>Git.</strong> Clone the repository over HTTPS using your GitHub credentials.</p>
+<pre><code class="language-sh">git clone https://github.com/3d-generators/mvave-fm1-case360.git
+cd mvave-fm1-case360
+</code></pre>
+</li>
+<li>
+<p><strong>GitHub CLI.</strong> Sign in if needed, then clone the repository.
+<a href="https://cli.github.com/manual/gh_repo_clone">GitHub CLI reference</a>.</p>
+<pre><code class="language-sh">gh auth login
+gh repo clone 3d-generators/mvave-fm1-case360
+cd mvave-fm1-case360
+</code></pre>
+</li>
+</ul>
+<h3>3. Build the image and open the configurator</h3>
+<p>Run Compose in the directory containing <code>compose.yaml</code>.</p>
+<pre><code class="language-sh">docker compose up --build
+</code></pre>
+<p>The first build requires internet access and can take a few minutes.
+The image includes Python, OpenSCAD, OrcaSlicer 2.4.2 and Anycubic Slicer Next
+2.0.0.6 for the Anycubic Kobra S1, and Snapmaker Orca 2.4.1 for the Snapmaker U1 and Artisan.
+All three slicers supply PLA and PETG profiles for printer-specific exports.</p>
+<p>When the terminal prints <code>FM-1 configurator</code>, open
+<a href="http://127.0.0.1:18766/">http://127.0.0.1:18766/</a>. Compose publishes the port
+on the local machine. Use <strong>Print project</strong> to download printer-specific 3MF
+projects or a universal ZIP. See <a href="configure.html">Configure and download</a>.</p>
+<h3>Stop, update, and view logs</h3>
+<ul>
+<li>Press <code>Ctrl+C</code> to stop the foreground process, or run <code>docker compose down</code>
+from the project directory to stop and remove the container.</li>
+<li>To run in the background, use <code>docker compose up --build -d</code>. Check the
+container with <code>docker compose ps</code> and view recent logs with
+<code>docker compose logs --tail=50 case360</code>.</li>
+<li>After updating with <code>git pull</code> or downloading a new ZIP, rerun
+<code>docker compose up --build</code> from the updated directory.</li>
+<li>If port 18766 is in use, set <code>FM1_PORT=18767</code> in a <code>.env</code> file next to
+<code>compose.yaml</code>, restart Compose, and open
+<a href="http://127.0.0.1:18767/">http://127.0.0.1:18767/</a>.</li>
+</ul>
+<h2>Run natively on Linux</h2>
+<h3>Prerequisites</h3>
+<ul>
+<li>A Linux computer with a terminal. The package commands below are for Debian
+and Ubuntu. Use Python 3.9 or newer with <code>venv</code> and OpenSCAD 2021.01 or newer
+available as <code>openscad</code> on PATH.</li>
+<li>A WebGL-capable browser. English is the default. The language selector also
+offers Polish and Simplified Chinese.</li>
+<li>The project source from GitHub. Use <strong>Code → Download ZIP</strong> and extract it,
+or copy the HTTPS URL from <strong>Code</strong> and pass it to <code>git clone</code>. Open a
+terminal in the project directory containing <code>setup</code> and <code>start</code>.</li>
+<li>For physical fit checks, have your FM‑1, the cables you plan to use and a
+caliper handy. Use a slicer for your printer to prepare the actual print.</li>
+</ul>
+<h3>Install and run</h3>
+<pre><code class="language-sh">sudo apt update
+sudo apt install python3 python3-venv openscad
+python3 --version
+openscad --version
+./setup
+./start
+</code></pre>
+<p><code>./setup</code> creates <code>.venv</code> and installs the Python dependencies from
+<code>requirements.txt</code>. <code>./start</code> uses that environment automatically. Open
+<a href="http://127.0.0.1:18766/">http://127.0.0.1:18766/</a> and keep the terminal running.
+Press <code>Ctrl+C</code> to stop. If the port is in use, run <code>./start --port 18767</code> and
+open the URL shown in the terminal.</p>
+</main>
+  <footer>
+    <div class="signature"><img src="assets/fm1-case360.svg" width="28" height="28" alt="">FM-1 Case 360</div>
+    <nav class="profiles" aria-label="Author website and profiles">
+      <a href="https://ekim-pl.github.io/" aria-label="Author website and profiles · ekim"><img src="theme/ekim.webp" width="70" height="28" alt=""></a>
+      <a href="https://github.com/ekim-pl" aria-label="GitHub"><img src="theme/github.svg" alt=""></a> <a href="https://www.youtube.com/@ekim-pl" aria-label="YouTube"><img src="theme/youtube.svg" alt=""></a> <a href="https://www.instagram.com/ekimpl/" aria-label="Instagram"><img src="theme/instagram.svg" alt=""></a> <a href="https://www.tiktok.com/@ekim_pl" aria-label="TikTok"><img src="theme/tiktok.svg" alt=""></a> <a href="https://discord.com/users/1422549758785880215" aria-label="Discord"><img src="theme/discord.svg" alt=""></a>
+    </nav>
+  </footer>
+</body>
+</html>
