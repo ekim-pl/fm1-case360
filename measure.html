@@ -55,11 +55,11 @@ Audio template and the Zande Creates CAD scan listing. <a href="https://www.m-va
 <a href="https://les.audio/static/fm1/stock-skin.f67fb5cc71f4.pdf">Les Audio 1:1 template</a>,
 <a href="https://grabcad.com/library/m-vave-fm-1-1">Zande Creates CAD scan</a>.</p>
 <h2>Verify exports</h2>
-<p><code>./.venv/bin/python verify.py case.zip</code> checks that STL meshes are closed and
+<p><code>./.venv/bin/python src/verify.py case.zip</code> checks that STL meshes are closed and
 have positive volume and verifies the placement of parts on 3MF plates.
 For assembly intersection checks, install the optional <code>manifold3d</code> package
 with <code>./.venv/bin/python -m pip install manifold3d</code> and run
-<code>./.venv/bin/python verify.py --assembly</code>.</p>
+<code>./.venv/bin/python src/verify.py --assembly</code>.</p>
 <p>Digital checks covered the nominal perforated and print-in-place designs,
 clearance for the four rear features with the lid removed, and shutter
 rotation in 15° increments through 180°. Previous <code>--info</code> checks in OrcaSlicer
