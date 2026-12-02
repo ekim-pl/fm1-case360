@@ -1,62 +1,152 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FM-1 / Case 360</title><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js?v=flush-faceplate"></script></head>
-<body><header><div class="brand"><b aria-hidden="true">◩</b> Case Studio</div><label class="language"><span data-i18n="Language">Language</span> <select id="language"><option value="en">English</option><option value="pl">Polski</option><option value="zh">简体中文</option></select></label></header>
-<main><section class="workspace"><div class="intro"><div><p class="eyebrow" data-i18n="Case configurator">Case configurator</p><h1>FM-1 <em>Case 360</em></h1></div><select class="unit" id="unit" aria-label="Length unit" data-i18n-label="Length unit"><option value="mm">mm</option><option value="in">in</option></select></div>
-<div class="stage"><div class="tabs" aria-label="View" data-i18n-label="View"><button data-view="play" aria-pressed="true" data-i18n="Play">Play</button><button data-view="keyboard" aria-pressed="false" data-i18n="Keys covered">Keys covered</button><button data-view="closed" data-i18n="Transport">Transport</button><button data-view="rear" aria-pressed="false" data-i18n="Rear ports">Rear ports</button><button data-view="bottom" data-i18n="Underside">Underside</button><button data-view="tilt" aria-pressed="false" data-i18n="Tilted">Tilted</button><button data-view="drawer" aria-pressed="false" data-i18n="Phone drawer">Phone drawer</button><button data-view="exploded" data-i18n="Exploded">Exploded</button></div>
-<canvas id="view" aria-label="3D case. Drag or use arrow keys to rotate." data-i18n-label="3D case. Drag or use arrow keys to rotate." tabindex="0"></canvas>
-<div class="caption"><span data-i18n="Drag to rotate">Drag to rotate</span><div><button id="zoomOut" aria-label="Zoom out" data-i18n-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in" data-i18n-label="Zoom in">+</button></div></div></div>
-<label class="row"><span data-i18n="Show FM-1">Show FM-1</span><input id="showDevice" type="checkbox" checked></label>
-<div id="drawerControls" hidden>
-<div id="drawerSocketControl"><label class="row"><span data-i18n="Stop socket">Stop socket</span><select id="drawerSocket"><option value="-1" data-i18n="Left · full travel right">Left · full travel right</option><option value="0" selected data-i18n="Center · travel both ways">Center · travel both ways</option><option value="1" data-i18n="Right · full travel left">Right · full travel left</option></select></label></div>
-<label class="row"><span data-i18n="Drawer travel">Drawer travel</span><input id="drawerTravel" type="range" min="-100" max="100" value="100"><output id="drawerTravelValue" for="drawerTravel">0 mm</output></label>
-<div id="drawerLockControl" hidden><label class="row"><span data-i18n="Lock at end of travel">Lock at end of travel</span><input id="drawerLock" type="checkbox"></label></div>
-</div>
-<div class="measure"><div><small data-i18n="Play mode">Play mode</small><strong id="openDim">…</strong></div><div><small data-i18n="With lids">With lids</small><strong id="closedDim">…</strong></div></div>
-<p id="status" role="status" data-i18n="Loading model…">Loading model…</p><p id="warnings"></p>
-<section class="generator-log" aria-labelledby="logTitle"><h3 id="logTitle" data-i18n="Generator log">Generator log</h3><div id="log" role="log" aria-live="polite" aria-relevant="additions"></div></section>
-<div class="extra-settings"><details><summary data-i18n="Fit and dimensions">Fit and dimensions</summary><div id="parameters"></div></details>
-<details><summary data-i18n="FM-1 unit measurements">FM-1 unit measurements</summary>
-<label class="row"><span data-i18n="Master cover bore [mm]">Master cover bore [mm]</span><input id="master_bore_d" type="number" min="0.01" step="any" required></label>
-<label class="row"><span data-i18n="Encoder cover bore [mm]">Encoder cover bore [mm]</span><input id="encoder_bore_d" type="number" min="0.01" step="any" required></label>
-<label for="profile" data-i18n="Dimension profile in mm">Dimension profile in mm</label>
-<textarea id="profile" rows="10" spellcheck="false"></textarea>
-<button id="applyProfile" data-i18n="Apply profile">Apply profile</button>
-</details>
-<details><summary data-i18n="Load a saved variant">Load a saved variant</summary>
-<label for="loadVariant" data-i18n="Select the extracted wariant.json file">Select the extracted wariant.json file</label>
-<input type="file" id="loadVariant" accept=".json,application/json">
-</details></div></section>
-<aside><h2 data-i18n="Configuration">Configuration</h2>
-<section class="export">
-<h3 data-i18n="Print project">Print project</h3>
-<label class="row"><span data-i18n="Printer">Printer</span>
-<select id="exportPrinter" data-i18n-label="Printer" aria-label="Printer">
-<option value="universal" data-i18n="Universal ZIP">Universal ZIP</option>
-<option value="generic-orca">Generic printer · OrcaSlicer (Marlin, 250 × 250 mm)</option>
-<option value="S1">Kobra S1 · OrcaSlicer</option>
-<option value="U1-orca">Snapmaker U1 · OrcaSlicer</option>
-<option value="Artisan-orca">Snapmaker Artisan · OrcaSlicer</option>
-<option value="S1-next">Kobra S1 · Anycubic Slicer Next</option>
-<option value="U1">Snapmaker U1 · Snapmaker Orca</option>
-<option value="Artisan">Snapmaker Artisan · Snapmaker Orca</option>
-</select></label>
-<label id="exportMaterialRow" class="row" hidden><span data-i18n="Material">Material</span>
-<select id="exportMaterial" data-i18n-label="Material" aria-label="Material"><option value="PLA">PLA</option><option value="PETG" selected>PETG</option></select></label>
-<label class="row"><span data-i18n="Package type">Package type</span>
-<select id="exportBundle" data-i18n-label="Package type" aria-label="Package type">
-<option value="Komplet" data-i18n="Complete model">Complete model</option>
-<option value="Przymiarki" data-i18n="Fit samples">Fit samples</option>
-<option value="FullSpectrum" hidden disabled data-i18n="FullSpectrum lid artwork">FullSpectrum lid artwork</option>
-</select></label>
-<label id="lidArtworkRow" hidden><span data-i18n="Lid image">Lid image</span>
-<input id="lidArtwork" type="file" accept="image/*"></label>
-<button id="download" class="primary" disabled><span data-i18n="Download">Download</span><span aria-hidden="true">↓</span></button>
-<small id="exportHint" data-i18n="3MF, STL, palette and settings">3MF, STL, palette and settings</small>
-</section>
-<section><h3 data-i18n="Covers in preview">Covers in preview</h3><div id="covers"></div><label class="row knob-rotation"><span data-i18n="Turn knobs">Turn knobs</span><input id="knobAngle" data-i18n-label="Turn knobs" aria-label="Turn knobs" type="range" min="0" max="360" value="0"><output id="knobAngleValue" for="knobAngle">0°</output></label></section>
-<section><h3 data-i18n="Finish and style">Finish and style</h3><div id="finishes"></div><label class="row" id="shutterControl" hidden><span data-i18n="Shutter closed">Shutter closed</span> <input id="shutter" type="checkbox"></label></section>
+<html lang="en">
 
-<footer><span data-i18n="Credit FM-1 Case 360 by ekiM. Paid prints are forbidden.">Credit FM-1 Case 360 by ekiM. Paid prints are forbidden.</span> <a href="/LICENSE" data-i18n="Full license">Full license</a> · <a href="mailto:ekim.pl@gmail.com">ekim.pl@gmail.com</a></footer>
-</aside></main>
-</body></html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>FM-1 / Case 360</title>
+    <link rel="stylesheet" href="/style.css">
+    <script type="module" src="/app.js?v=flush-faceplate"></script>
+</head>
+
+<body>
+    <header>
+        <div class="brand"><b aria-hidden="true">◩</b> Case Studio</div><label class="language"><span
+                data-i18n="Language">Language</span> <select id="language">
+                <option value="en">English</option>
+                <option value="pl">Polski</option>
+                <option value="zh">简体中文</option>
+                <option value="fr">Français</option>
+            </select></label>
+    </header>
+    <main>
+        <section class="workspace">
+            <div class="intro">
+                <div>
+                    <p class="eyebrow" data-i18n="Case configurator">Case configurator</p>
+                    <h1>FM-1 <em>Case 360</em></h1>
+                </div><select class="unit" id="unit" aria-label="Length unit" data-i18n-label="Length unit">
+                    <option value="mm">mm</option>
+                    <option value="in">in</option>
+                </select>
+            </div>
+            <div class="stage">
+                <div class="tabs" aria-label="View" data-i18n-label="View"><button data-view="play" aria-pressed="true"
+                        data-i18n="Play">Play</button><button data-view="keyboard" aria-pressed="false"
+                        data-i18n="Keys covered">Keys covered</button><button data-view="closed"
+                        data-i18n="Transport">Transport</button><button data-view="rear" aria-pressed="false"
+                        data-i18n="Rear ports">Rear ports</button><button data-view="bottom"
+                        data-i18n="Underside">Underside</button><button data-view="tilt" aria-pressed="false"
+                        data-i18n="Tilted">Tilted</button><button data-view="drawer" aria-pressed="false"
+                        data-i18n="Phone drawer">Phone drawer</button><button data-view="exploded"
+                        data-i18n="Exploded">Exploded</button></div>
+                <canvas id="view" aria-label="3D case. Drag or use arrow keys to rotate."
+                    data-i18n-label="3D case. Drag or use arrow keys to rotate." tabindex="0"></canvas>
+                <div class="caption"><span data-i18n="Drag to rotate">Drag to rotate</span>
+                    <div><button id="zoomOut" aria-label="Zoom out" data-i18n-label="Zoom out">−</button><button
+                            id="zoomIn" aria-label="Zoom in" data-i18n-label="Zoom in">+</button></div>
+                </div>
+            </div>
+            <label class="row"><span data-i18n="Show FM-1">Show FM-1</span><input id="showDevice" type="checkbox"
+                    checked></label>
+            <div id="drawerControls" hidden>
+                <div id="drawerSocketControl"><label class="row"><span data-i18n="Stop socket">Stop socket</span><select
+                            id="drawerSocket">
+                            <option value="-1" data-i18n="Left · full travel right">Left · full travel right</option>
+                            <option value="0" selected data-i18n="Center · travel both ways">Center · travel both ways
+                            </option>
+                            <option value="1" data-i18n="Right · full travel left">Right · full travel left</option>
+                        </select></label></div>
+                <label class="row"><span data-i18n="Drawer travel">Drawer travel</span><input id="drawerTravel"
+                        type="range" min="-100" max="100" value="100"><output id="drawerTravelValue"
+                        for="drawerTravel">0 mm</output></label>
+                <div id="drawerLockControl" hidden><label class="row"><span data-i18n="Lock at end of travel">Lock at
+                            end of travel</span><input id="drawerLock" type="checkbox"></label></div>
+            </div>
+            <div class="measure">
+                <div><small data-i18n="Play mode">Play mode</small><strong id="openDim">…</strong></div>
+                <div><small data-i18n="With lids">With lids</small><strong id="closedDim">…</strong></div>
+            </div>
+            <p id="status" role="status" data-i18n="Loading model…">Loading model…</p>
+            <p id="warnings"></p>
+            <section class="generator-log" aria-labelledby="logTitle">
+                <h3 id="logTitle" data-i18n="Generator log">Generator log</h3>
+                <div id="log" role="log" aria-live="polite" aria-relevant="additions"></div>
+            </section>
+            <div class="extra-settings">
+                <details>
+                    <summary data-i18n="Fit and dimensions">Fit and dimensions</summary>
+                    <div id="parameters"></div>
+                </details>
+                <details>
+                    <summary data-i18n="FM-1 unit measurements">FM-1 unit measurements</summary>
+                    <label class="row"><span data-i18n="Master cover bore [mm]">Master cover bore [mm]</span><input
+                            id="master_bore_d" type="number" min="0.01" step="any" required></label>
+                    <label class="row"><span data-i18n="Encoder cover bore [mm]">Encoder cover bore [mm]</span><input
+                            id="encoder_bore_d" type="number" min="0.01" step="any" required></label>
+                    <label for="profile" data-i18n="Dimension profile in mm">Dimension profile in mm</label>
+                    <textarea id="profile" rows="10" spellcheck="false"></textarea>
+                    <button id="applyProfile" data-i18n="Apply profile">Apply profile</button>
+                </details>
+                <details>
+                    <summary data-i18n="Load a saved variant">Load a saved variant</summary>
+                    <label for="loadVariant" data-i18n="Select the extracted wariant.json file">Select the extracted
+                        wariant.json file</label>
+                    <input type="file" id="loadVariant" accept=".json,application/json">
+                </details>
+            </div>
+        </section>
+        <aside>
+            <h2 data-i18n="Configuration">Configuration</h2>
+            <section class="export">
+                <h3 data-i18n="Print project">Print project</h3>
+                <label class="row"><span data-i18n="Printer">Printer</span>
+                    <select id="exportPrinter" data-i18n-label="Printer" aria-label="Printer">
+                        <option value="universal" data-i18n="Universal ZIP">Universal ZIP</option>
+                        <option value="generic-orca">Generic printer · OrcaSlicer (Marlin, 250 × 250 mm)</option>
+                        <option value="S1">Kobra S1 · OrcaSlicer</option>
+                        <option value="U1-orca">Snapmaker U1 · OrcaSlicer</option>
+                        <option value="Artisan-orca">Snapmaker Artisan · OrcaSlicer</option>
+                        <option value="S1-next">Kobra S1 · Anycubic Slicer Next</option>
+                        <option value="U1">Snapmaker U1 · Snapmaker Orca</option>
+                        <option value="Artisan">Snapmaker Artisan · Snapmaker Orca</option>
+                    </select></label>
+                <label id="exportMaterialRow" class="row" hidden><span data-i18n="Material">Material</span>
+                    <select id="exportMaterial" data-i18n-label="Material" aria-label="Material">
+                        <option value="PLA">PLA</option>
+                        <option value="PETG" selected>PETG</option>
+                    </select></label>
+                <label class="row"><span data-i18n="Package type">Package type</span>
+                    <select id="exportBundle" data-i18n-label="Package type" aria-label="Package type">
+                        <option value="Komplet" data-i18n="Complete model">Complete model</option>
+                        <option value="Przymiarki" data-i18n="Fit samples">Fit samples</option>
+                        <option value="FullSpectrum" hidden disabled data-i18n="FullSpectrum lid artwork">FullSpectrum
+                            lid artwork</option>
+                    </select></label>
+                <label id="lidArtworkRow" hidden><span data-i18n="Lid image">Lid image</span>
+                    <input id="lidArtwork" type="file" accept="image/*"></label>
+                <button id="download" class="primary" disabled><span data-i18n="Download">Download</span><span
+                        aria-hidden="true">↓</span></button>
+                <small id="exportHint" data-i18n="3MF, STL, palette and settings">3MF, STL, palette and settings</small>
+            </section>
+            <section>
+                <h3 data-i18n="Covers in preview">Covers in preview</h3>
+                <div id="covers"></div><label class="row knob-rotation"><span data-i18n="Turn knobs">Turn
+                        knobs</span><input id="knobAngle" data-i18n-label="Turn knobs" aria-label="Turn knobs"
+                        type="range" min="0" max="360" value="0"><output id="knobAngleValue"
+                        for="knobAngle">0°</output></label>
+            </section>
+            <section>
+                <h3 data-i18n="Finish and style">Finish and style</h3>
+                <div id="finishes"></div><label class="row" id="shutterControl" hidden><span
+                        data-i18n="Shutter closed">Shutter closed</span> <input id="shutter" type="checkbox"></label>
+            </section>
+
+            <footer><span data-i18n="Credit FM-1 Case 360 by ekiM. Paid prints are forbidden.">Credit FM-1 Case 360 by
+                    ekiM. Paid prints are forbidden.</span> <a href="/LICENSE" data-i18n="Full license">Full license</a>
+                · <a href="mailto:ekim.pl@gmail.com">ekim.pl@gmail.com</a></footer>
+        </aside>
+    </main>
+</body>
+
+</html>
