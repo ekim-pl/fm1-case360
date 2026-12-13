@@ -31,6 +31,10 @@ h1 { margin: 0 0 1rem; font-size: clamp(2.6rem, 6vw, 4.75rem); }
 h2 { margin-top: 2.25rem; }
 pre, :not(pre) > code { background: var(--panel); border-radius: .3rem; }
 pre { padding: 1rem; overflow-x: auto; }
+.table-scroll { margin-block: 1.5rem; overflow-x: auto; }
+main table { width: 100%; border-collapse: collapse; }
+main th, main td { padding: .5rem .75rem; border: 1px solid var(--line); vertical-align: top; }
+main th { background: var(--panel); text-align: start; }
 :not(pre) > code { padding: .1em .25em; }
 main img { max-width: 100%; height: auto; }
 footer { border-top: 1px solid var(--line); color: var(--muted); }

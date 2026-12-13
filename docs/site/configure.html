@@ -34,14 +34,42 @@ model</strong> from the same panel.</li>
 <li>Extract the ZIP. Keep <code>wariant.json</code> to reproduce your settings. Select that
 extracted file under <strong>Load a saved variant</strong> to restore them in the browser.</li>
 </ol>
-<p>| ZIP entry | Purpose |
-| --- | --- |
-| <code>STL/</code> | Individual parts in starting print orientations. Use the quantities in the parts list. |
-| <code>3MF/</code> | Geometry plates for import into a slicer. The number of plates depends on the selected accessories. |
-| <code>kolory.csv</code> | Parts list with quantities, colors and plate numbers. |
-| <code>wariant.json</code>, <code>profile.json</code> | Complete variant settings and the separate measurement profile. |
-| <code>case.scad</code> | OpenSCAD source. Use the <code>part</code> field in Customizer to select a part. |
-| <code>README.md</code> | English project guide and assembly instructions. |</p>
+<div class="table-scroll">
+<table>
+<thead>
+<tr>
+<th>ZIP entry</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>STL/</code></td>
+<td>Individual parts in starting print orientations. Use the quantities in the parts list.</td>
+</tr>
+<tr>
+<td><code>3MF/</code></td>
+<td>Geometry plates for import into a slicer. The number of plates depends on the selected accessories.</td>
+</tr>
+<tr>
+<td><code>kolory.csv</code></td>
+<td>Parts list with quantities, colors and plate numbers.</td>
+</tr>
+<tr>
+<td><code>wariant.json</code>, <code>profile.json</code></td>
+<td>Complete variant settings and the separate measurement profile.</td>
+</tr>
+<tr>
+<td><code>case.scad</code></td>
+<td>OpenSCAD source. Use the <code>part</code> field in Customizer to select a part.</td>
+</tr>
+<tr>
+<td><code>README.md</code></td>
+<td>English project guide and assembly instructions.</td>
+</tr>
+</tbody>
+</table>
+</div>
 <h3>Export from the terminal</h3>
 <pre><code class="language-sh">./start --samples --export fit-samples.zip
 ./start --export case.zip
@@ -166,13 +194,38 @@ rib rests on the faceplate between the keyboard and the controls.</p>
 access. The insert can stay installed under the transport lid. Select <strong>Omitted</strong>
 under <strong>Keyboard cover</strong> to export a faceplate with a plain rim around the
 keyboard opening and skip the insert in the preview and print packages.</p>
-<p>| Speaker cover | Description |
-| --- | --- |
-| Open bezel | Ring with an open center. |
-| Solid | Closes the outlet for greater attenuation. |
-| Mesh | Regular grid with square openings. |
-| Perforated | Round openings. This is the default. |
-| Print-in-place shutter | Experimental variant with a deeper tray seat. The ring and rotating disc print together. Turning the disc 180° restricts the perforations. |</p>
+<div class="table-scroll">
+<table>
+<thead>
+<tr>
+<th>Speaker cover</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Open bezel</td>
+<td>Ring with an open center.</td>
+</tr>
+<tr>
+<td>Solid</td>
+<td>Closes the outlet for greater attenuation.</td>
+</tr>
+<tr>
+<td>Mesh</td>
+<td>Regular grid with square openings.</td>
+</tr>
+<tr>
+<td>Perforated</td>
+<td>Round openings. This is the default.</td>
+</tr>
+<tr>
+<td>Print-in-place shutter</td>
+<td>Experimental variant with a deeper tray seat. The ring and rotating disc print together. Turning the disc 180° restricts the perforations.</td>
+</tr>
+</tbody>
+</table>
+</div>
 <p>The open, solid, mesh and perforated covers share a three-tab bayonet.
 Print the matching <code>speaker_sample.stl</code> and <code>grille.stl</code> from the samples package
 to test the fit before printing the tray. The outer face of the grille lies

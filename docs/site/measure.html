@@ -23,25 +23,87 @@
 the right when looking down at the keyboard. Y starts at the front edge and
 increases toward the ports. Measure Z for rear connectors from the flat
 underside of the body, excluding the feet.</p>
-<p>| Profile field | Measurement |
-| --- | --- |
-| <code>body_w</code>, <code>body_d</code>, <code>body_h</code>, <code>corner</code> | Maximum body dimensions excluding feet and knobs, plus the corner radius in plan view. |
-| <code>feet</code>, <code>foot_d</code>, <code>foot_h</code> | Four XY centers, maximum foot diameter and foot height. |
-| <code>knobs</code>, <code>knob_d</code>, <code>knob_h</code> | Eight XY axes, outside diameter of stock knobs and height above the body. |
-| <code>screen</code>, <code>glass</code>, <code>display</code> | XY center, screen glass dimensions and active display dimensions. |
-| <code>keyboard</code>, <code>buttons</code>, <code>key_h</code>, <code>button_h</code> | Keyboard area <code>[X, Y, width, depth]</code>, two button areas <code>[X, Y, width, depth, radius]</code>, and key and button heights above the body. |
-| <code>speaker</code> | XY center and grille diameter. |
-| <code>port_x</code>, <code>port_w</code>, <code>port_bottom</code>, <code>port_plugs</code> | Center, width and bottom edge height of the rear opening. Each plug clearance is <code>[X, Z, width, height]</code> in rear view. Check the overall opening width when changing plugs. |
-| <code>split_y</code> | Legacy profile field retained for loading old variants. |</p>
+<div class="table-scroll">
+<table>
+<thead>
+<tr>
+<th>Profile field</th>
+<th>Measurement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>body_w</code>, <code>body_d</code>, <code>body_h</code>, <code>corner</code></td>
+<td>Maximum body dimensions excluding feet and knobs, plus the corner radius in plan view.</td>
+</tr>
+<tr>
+<td><code>feet</code>, <code>foot_d</code>, <code>foot_h</code></td>
+<td>Four XY centers, maximum foot diameter and foot height.</td>
+</tr>
+<tr>
+<td><code>knobs</code>, <code>knob_d</code>, <code>knob_h</code></td>
+<td>Eight XY axes, outside diameter of stock knobs and height above the body.</td>
+</tr>
+<tr>
+<td><code>screen</code>, <code>glass</code>, <code>display</code></td>
+<td>XY center, screen glass dimensions and active display dimensions.</td>
+</tr>
+<tr>
+<td><code>keyboard</code>, <code>buttons</code>, <code>key_h</code>, <code>button_h</code></td>
+<td>Keyboard area <code>[X, Y, width, depth]</code>, two button areas <code>[X, Y, width, depth, radius]</code>, and key and button heights above the body.</td>
+</tr>
+<tr>
+<td><code>speaker</code></td>
+<td>XY center and grille diameter.</td>
+</tr>
+<tr>
+<td><code>port_x</code>, <code>port_w</code>, <code>port_bottom</code>, <code>port_plugs</code></td>
+<td>Center, width and bottom edge height of the rear opening. Each plug clearance is <code>[X, Z, width, height]</code> in rear view. Check the overall opening width when changing plugs.</td>
+</tr>
+<tr>
+<td><code>split_y</code></td>
+<td>Legacy profile field retained for loading old variants.</td>
+</tr>
+</tbody>
+</table>
+</div>
 <h3>Where the stock dimensions come from</h3>
-<p>| Dimensions | Basis |
-| --- | --- |
-| 161.5 × 96.5 mm body, 28.6 mm overall height, 27 keys and connector types | Manufacturer specifications. |
-| Eight knob axes, keyboard outline, screen glass and button areas | Perspective-corrected top photo scaled to the nominal body footprint. Knob centers were measured at the base. The Les Audio 1:1 template served as a reference. |
-| 18.7 mm body height, 7 mm knob height and 2.9 mm foot height | Estimated from the manufacturer’s rear photo and adjusted to the stated overall height. Verify vertical measurements with a caliper. |
-| 13.6 mm foot diameter and speaker center near X −57.9 mm, Y 34.0 mm | Calibrated underside photo. The rear row of three screws provided a Y reference. The nominal pocket diameter with clearance is 14.3 mm. |
-| Rear features near X −5.5, −18.2, −31.5 and −45.0 mm, and Z 9.4 mm above the body underside | Estimated from the rear photo after reversing its X axis. Plug widths and finger space at the power switch are clearance allowances. |
-| 28.1 mm active TFT area, 9.0 mm corner radius and key and button heights | The corner radius comes from a unit photo. The active area and heights are estimates. |</p>
+<div class="table-scroll">
+<table>
+<thead>
+<tr>
+<th>Dimensions</th>
+<th>Basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>161.5 × 96.5 mm body, 28.6 mm overall height, 27 keys and connector types</td>
+<td>Manufacturer specifications.</td>
+</tr>
+<tr>
+<td>Eight knob axes, keyboard outline, screen glass and button areas</td>
+<td>Perspective-corrected top photo scaled to the nominal body footprint. Knob centers were measured at the base. The Les Audio 1:1 template served as a reference.</td>
+</tr>
+<tr>
+<td>18.7 mm body height, 7 mm knob height and 2.9 mm foot height</td>
+<td>Estimated from the manufacturer’s rear photo and adjusted to the stated overall height. Verify vertical measurements with a caliper.</td>
+</tr>
+<tr>
+<td>13.6 mm foot diameter and speaker center near X −57.9 mm, Y 34.0 mm</td>
+<td>Calibrated underside photo. The rear row of three screws provided a Y reference. The nominal pocket diameter with clearance is 14.3 mm.</td>
+</tr>
+<tr>
+<td>Rear features near X −5.5, −18.2, −31.5 and −45.0 mm, and Z 9.4 mm above the body underside</td>
+<td>Estimated from the rear photo after reversing its X axis. Plug widths and finger space at the power switch are clearance allowances.</td>
+</tr>
+<tr>
+<td>28.1 mm active TFT area, 9.0 mm corner radius and key and button heights</td>
+<td>The corner radius comes from a unit photo. The active area and heights are estimates.</td>
+</tr>
+</tbody>
+</table>
+</div>
 <p>The top and underside photos were rectified independently by extending the
 body edges to their intersections at the corners. Typical measurement
 uncertainty is about 0.5–1 mm, depending on shadows, edges and the height of
