@@ -37,6 +37,20 @@ footer { border-top: 1px solid var(--line); color: var(--muted); }
 .repo img, .profiles a:not(:first-child) img { width: 22px; height: 22px; }
 @media (max-width: 650px) { header { gap: .6rem 1rem; } .brand { width: 100%; } }
 
+/* The hint remains visible if the widget or its translator cannot load. */
+.gtranslate_wrapper { line-height: 0; }
+.gtranslate_wrapper:empty, .gtranslate_wrapper:not(:empty):not(.unavailable) + .translation-help { display: none; }
+.translation-help { color: var(--muted); font-size: .8rem; }
+.gtranslate_wrapper .gglobe { opacity: 1; }
+.gglobe:focus-visible { outline: 3px solid var(--focus, var(--accent)); outline-offset: 4px; border-radius: 50%; }
+header .gtranslate_wrapper .gsatelite { background: var(--panel); border-radius: 50%; box-shadow: 0 0 0 3px var(--bg); }
+.gtranslate_wrapper .gsatelites { position: absolute; top: 0; left: 0; }
+@media (max-width: 760px) {
+  .gtranslate_wrapper .gglobe { position: relative; }
+  .gtranslate_wrapper .gglobe::before { content: ""; position: absolute; inset: -6px; }
+  .gtranslate_wrapper .gsatelite.gt-current-lang img { transform: none; box-shadow: 0 0 0 2px var(--accent); }
+}
+
 :root {
   color-scheme: light;
   --bg: #f4eee3;

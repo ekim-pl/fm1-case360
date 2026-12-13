@@ -3,6 +3,7 @@ repository = "https://github.com/ekim-pl/fm1-case360"
 logo = "fm1-case360.svg"
 favicon = "fm1-case360.svg"
 default_language = "en"
+auto_translate = true
 
 [theme]
 scheme = "light"
